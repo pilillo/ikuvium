@@ -120,7 +120,7 @@ function avvia(C, ui) {
     U.pannello({ titolo: MONDO.titolo, classe: 'g-casa', voci: [s && { testo: `Continua (${s.anno})`, fa: () => inizia(s) }, { testo: 'Nuova partita', fa: () => s ? conferma() : inizia(null) }, ...(window.Spedizioni ? [{ testo: 'Spedizioni e battaglie', fa: spedizioni }] : []), vGrafica(principale), { testo: 'Comandi', fa: () => comandi(principale) }, vMusica(principale), { testo: 'Crediti e licenze', fa: () => crediti(principale) }] });
   }
   /* le spedizioni ai castelli (spedizione.js): si giocano a sé, la partita salvata non si tocca */
-  /* «Spedizioni e battaglie»: si rigioca ciò che si è già giocato nella storia, il resto compare come «???». L'elenco sta fuori dal salvataggio:
+  /* «Spedizioni e battaglie»: si rigioca ciò che si è già giocato nella storia, il resto si vede ma è disattivato. L'elenco sta fuori dal salvataggio:
      ricominciando da capo resta. Il trucco (1151 sulla tastiera, o sette tocchi sul titolo) le apre tutte. Gli scontri che nella storia non ci sono si aprono quando si arriva al loro anno */
   const TRUCCO = '1151', CHIAVE_TUTTE = 'ikuvium.tutte', CHIAVE_GIOCATE = 'ikuvium.giocate';
   const giocate = () => { try { return new Set(JSON.parse(localStorage.getItem(CHIAVE_GIOCATE) || '[]')); } catch (e) { return new Set(); } };
@@ -129,8 +129,8 @@ function avvia(C, ui) {
   let tutte = false, cifre = ''; try { tutte = localStorage.getItem(CHIAVE_TUTTE) === 'si'; } catch (e) { /* senza memoria restano chiuse */ }
   const apriTutte = () => { if (tutte) return; tutte = true; try { localStorage.setItem(CHIAVE_TUTTE, 'si'); } catch (e) { /* vale fino alla ricarica */ } spedizioni(); };
   const trucco = k => { if (!/^\d$/.test(k) || !document.querySelector('.g-velo.g-spedizioni')) return; cifre = (cifre + k).slice(-TRUCCO.length); if (cifre === TRUCCO) { cifre = ''; apriTutte(); } };
-  const spedizioni = () => { const g = giocate(); cifre = ''; U.pannello({ titolo: 'Spedizioni e battaglie', classe: 'g-spedizioni', sotto: tutte ? 'Tutte le prove sono aperte. Si giocano a parte: la tua storia resta dov’è.' : 'Qui rigiochi le prove già incontrate nella storia. Si giocano a parte: la tua storia resta dov’è.', indietro: principale,
-    voci: [...window.Spedizioni.voci.map(v => !tutte && !g.has(v.id) ? { testo: `??? · ${v.anno}`, chiusa: true } : ({ testo: v.testo, fa: () => { casa = 0; inProva = true; U.chiudiPannello(); const torna = () => { inProva = false; principale(); };
+  const spedizioni = () => { const g = giocate(); cifre = ''; U.pannello({ titolo: 'Spedizioni e battaglie', classe: 'g-spedizioni', sotto: tutte ? 'Tutte le prove sono aperte. Si giocano a parte: la tua storia resta dov’è.' : 'Ogni prova si apre quando la incontri nella storia. Si giocano a parte: la tua storia resta dov’è.', indietro: principale,
+    voci: [...window.Spedizioni.voci.map(v => !tutte && !g.has(v.id) ? { testo: v.testo, chiusa: true } : ({ testo: v.testo, fa: () => { casa = 0; inProva = true; U.chiudiPannello(); const torna = () => { inProva = false; principale(); };
       window.Spedizioni.apri(v.id, torna).catch(e => { console.error(e); document.body.classList.remove('in-assedio'); torna(); }); } })), { testo: 'Indietro', fa: principale }] });
     let tocchi = 0; document.querySelector('.g-velo.g-spedizioni h2').onclick = () => { if (++tocchi === 7) apriTutte(); }; };
   const conferma = () => U.pannello({ titolo: 'Ricominciare da capo?', sotto: 'La partita salvata andrà persa.', indietro: principale, voci: [{ testo: 'No, torna indietro', fa: principale }, { testo: 'Sì, nuova partita', fa: () => inizia(null) }] });
