@@ -11,9 +11,9 @@ let scelte = [], chiudiMenu = null;
 /* un pannello a tutto schermo: titolo, corpo, pulsanti. Esc richiama "indietro" */
 function pannello({ titolo, sotto, corpo = [], voci = [], indietro = null, classe = '' }) {
   velo.textContent = ''; velo.className = 'g-velo ' + classe; chiudiMenu = indietro;
-  const lista = el('nav', {}, ...voci.filter(Boolean).map(v => el('button', { onclick: v.fa }, v.testo)));
+  const lista = el('nav', {}, ...voci.filter(Boolean).map(v => { const b = el('button', { onclick: v.fa }, v.testo); b.disabled = !!v.chiusa; return b; }));
   velo.append(el('div', { role: 'dialog', 'aria-label': titolo }, el('h2', {}, titolo), sotto ? el('p', { class: 'g-sotto' }, sotto) : null, ...corpo, lista));
-  velo.hidden = false; const primo = lista.querySelector('button'); if (primo) primo.focus();
+  velo.hidden = false; const primo = lista.querySelector('button:not(:disabled)'); if (primo) primo.focus({ preventScroll: true });
 }
 function chiudiPannello() { velo.hidden = true; chiudiMenu = null; }
 

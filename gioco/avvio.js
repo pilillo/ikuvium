@@ -117,19 +117,22 @@ function avvia(C, ui) {
   function principale() {
     ferma(); if (!casa) { lascia(); C.aggiorna(C.OGGI); casa = performance.now(); inquadra(0); ui.passoUI(); }
     const s = leggi();
-    U.pannello({ titolo: MONDO.titolo, classe: 'g-casa', voci: [s && { testo: `Continua (${s.anno})`, fa: () => inizia(s) }, { testo: 'Nuova partita', fa: () => s ? conferma() : inizia(null) }, ...(aperte().length ? [{ testo: 'Spedizioni e battaglie', fa: spedizioni }] : []), vGrafica(principale), { testo: 'Comandi', fa: () => comandi(principale) }, vMusica(principale), { testo: 'Crediti e licenze', fa: () => crediti(principale) }] });
+    U.pannello({ titolo: MONDO.titolo, classe: 'g-casa', voci: [s && { testo: `Continua (${s.anno})`, fa: () => inizia(s) }, { testo: 'Nuova partita', fa: () => s ? conferma() : inizia(null) }, ...(window.Spedizioni ? [{ testo: 'Spedizioni e battaglie', fa: spedizioni }] : []), vGrafica(principale), { testo: 'Comandi', fa: () => comandi(principale) }, vMusica(principale), { testo: 'Crediti e licenze', fa: () => crediti(principale) }] });
   }
   /* le spedizioni ai castelli (spedizione.js): si giocano a sé, la partita salvata non si tocca */
-  /* «Spedizioni e battaglie» mostra solo ciò che si è già giocato nella storia. L'elenco sta fuori dal salvataggio: ricominciando da capo resta.
-     TUTTE_APERTE: acceso durante le prove, da spegnere al rilascio. Gli scontri che nella storia non ci sono si aprono quando si arriva al loro anno */
-  const TUTTE_APERTE = true, CHIAVE_GIOCATE = 'ikuvium.giocate';
+  /* «Spedizioni e battaglie»: si rigioca ciò che si è già giocato nella storia, il resto compare come «???». L'elenco sta fuori dal salvataggio:
+     ricominciando da capo resta. Il trucco (1151 sulla tastiera, o sette tocchi sul titolo) le apre tutte. Gli scontri che nella storia non ci sono si aprono quando si arriva al loro anno */
+  const TRUCCO = '1151', CHIAVE_TUTTE = 'ikuvium.tutte', CHIAVE_GIOCATE = 'ikuvium.giocate';
   const giocate = () => { try { return new Set(JSON.parse(localStorage.getItem(CHIAVE_GIOCATE) || '[]')); } catch (e) { return new Set(); } };
   const segnaGiocate = ids => { try { const g = giocate(); ids.forEach(i => g.add(i)); localStorage.setItem(CHIAVE_GIOCATE, JSON.stringify([...g])); } catch (e) { /* senza memoria si gioca lo stesso */ } };
   const FUORI_STORIA = ['scorreria', 'convoglio'], nelMenu = (nome, p) => ({ assedio: ['mura', 'sortita'], tordino: ['sanfabiano'], vallingegno: ['assedio'], rivolta: [`${p.giornata || 'rivolta'}_${p.parte}`] })[nome] || [nome];
-  const aperte = () => { const v = window.Spedizioni ? window.Spedizioni.voci : [], g = giocate(); return TUTTE_APERTE ? v : v.filter(x => g.has(x.id)); };
-  const spedizioni = () => U.pannello({ titolo: 'Spedizioni e battaglie', sotto: 'Con la licenza del capitano, e cavalieri assegnati. Si giocano a parte: la tua storia resta dov’è.', indietro: principale,
-    voci: [...aperte().map(v => ({ testo: v.testo, fa: () => { casa = 0; inProva = true; U.chiudiPannello(); const torna = () => { inProva = false; principale(); };
+  let tutte = false, cifre = ''; try { tutte = localStorage.getItem(CHIAVE_TUTTE) === 'si'; } catch (e) { /* senza memoria restano chiuse */ }
+  const apriTutte = () => { if (tutte) return; tutte = true; try { localStorage.setItem(CHIAVE_TUTTE, 'si'); } catch (e) { /* vale fino alla ricarica */ } spedizioni(); };
+  const trucco = k => { if (!/^\d$/.test(k) || !document.querySelector('.g-velo.g-spedizioni')) return; cifre = (cifre + k).slice(-TRUCCO.length); if (cifre === TRUCCO) { cifre = ''; apriTutte(); } };
+  const spedizioni = () => { const g = giocate(); cifre = ''; U.pannello({ titolo: 'Spedizioni e battaglie', classe: 'g-spedizioni', sotto: tutte ? 'Tutte le prove sono aperte. Si giocano a parte: la tua storia resta dov’è.' : 'Qui rigiochi le prove già incontrate nella storia. Si giocano a parte: la tua storia resta dov’è.', indietro: principale,
+    voci: [...window.Spedizioni.voci.map(v => !tutte && !g.has(v.id) ? { testo: `??? · ${v.anno}`, chiusa: true } : ({ testo: v.testo, fa: () => { casa = 0; inProva = true; U.chiudiPannello(); const torna = () => { inProva = false; principale(); };
       window.Spedizioni.apri(v.id, torna).catch(e => { console.error(e); document.body.classList.remove('in-assedio'); torna(); }); } })), { testo: 'Indietro', fa: principale }] });
+    let tocchi = 0; document.querySelector('.g-velo.g-spedizioni h2').onclick = () => { if (++tocchi === 7) apriTutte(); }; };
   const conferma = () => U.pannello({ titolo: 'Ricominciare da capo?', sotto: 'La partita salvata andrà persa.', indietro: principale, voci: [{ testo: 'No, torna indietro', fa: principale }, { testo: 'Sì, nuova partita', fa: () => inizia(null) }] });
   const comandi = torna => U.pannello({ titolo: 'Comandi', indietro: torna, corpo: [U.el('dl', {}, ...COMANDI.flatMap(([t, c]) => [U.el('dt', {}, t), U.el('dd', {}, c)]))], voci: [{ testo: 'Indietro', fa: torna }] });
   /* qualità grafica (qualita.js): cambiandola la pagina si ricarica; la partita è già salvata */
@@ -407,7 +410,7 @@ function avvia(C, ui) {
   addEventListener('keydown', e => {
     if (inProva || !attivo && !U.menuAperto) return;
     const blocca = () => { e.stopImmediatePropagation(); e.preventDefault(); };
-    if (U.menuAperto) { if (A.aperta && e.code !== 'Escape' && A.tasto(e)) return blocca(); if (e.code === 'Escape') { blocca(); U.indietro(); } else if (!['Tab', 'Enter', 'Space'].includes(e.code)) blocca(); else e.stopImmediatePropagation(); return; }
+    if (U.menuAperto) { trucco(e.key); if (A.aperta && e.code !== 'Escape' && A.tasto(e)) return blocca(); if (e.code === 'Escape') { blocca(); U.indietro(); } else if (!['Tab', 'Enter', 'Space'].includes(e.code)) blocca(); else e.stopImmediatePropagation(); return; }
     if (battuta) { const k = +e.key - 1; if (k >= 0) { blocca(); U.rispondi(k); } else if (!['Tab', 'Enter', 'Space'].includes(e.code)) blocca(); else e.stopImmediatePropagation(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (A.mira && e.code !== 'Escape') { A.tasto(e); return blocca(); } /* con la balestra in mano i tasti sono suoi */
