@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Ikuvium</title>
+<meta name="claude:search" content="Videogioco storico nel browser, ambientato a Gubbio e nei suoi castelli dal 1151 al 1482. Si esplora la città in 3D a piedi e a cavallo, si parla con gli abitanti, si seguono missioni e si difendono le mura; il tempo avanza con la storia di una famiglia.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="caratteri/caratteri.css?v=f278b630">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a33);--ink:light-dark(#14224a,#eef2ff);--sub:light-dark(#4d5878,#aeb9da);--line:light-dark(#d4daea,#2c3a63);--acc:light-dark(#a3122f,#ff8199);--on:light-dark(#fff,#1b0710);--soft:light-dark(#eef1fa,#1b2850)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}button:hover{background:var(--soft)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+html,body{height:100%;margin:0;overflow:hidden}body{background:var(--bg);color:var(--ink);font:17px/1.42 'Alegreya Sans','Gill Sans','Trebuchet MS',sans-serif}
+main{position:relative;height:100%;overflow:hidden;background:#cfdde6}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}
+h1,h2{font-family:'Grenze Gotisch','UnifrakturCook',Georgia,serif;font-weight:600;line-height:1.02;margin:0}
+.prova{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:15px}.prova i{width:12px;height:12px;border-radius:50%;flex:none}
+#passi{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+#passi button{height:52px;padding:0;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}#passi button:first-child{grid-column:2}#passi button:nth-child(2){grid-column:1}
+@media(min-width:701px){#passi{left:12px;transform:none}}
+#carica{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--bg);padding:20px;z-index:8}#carica h1{font-size:clamp(56px,9vw,104px)}#carica p{margin:10px 0 0;color:var(--sub);font-variant-numeric:tabular-nums}#barra{width:min(340px,72vw);height:8px;margin:22px auto 0;border-radius:4px;background:var(--line);overflow:hidden}#barra i{display:block;width:0;height:100%;border-radius:4px;background:var(--acc);transition:width .25s}
+</style></head><body class="in-gioco">
+<main>
+ <canvas id="tela" tabindex="0" aria-label="Gubbio in 3D"></canvas>
+ <div id="passi" hidden><button data-k="su" aria-label="Avanti">↑</button><button data-k="gs" aria-label="Gira a sinistra">↶</button><button data-k="giu" aria-label="Indietro">↓</button><button data-k="gd" aria-label="Gira a destra">↷</button></div>
+ <template id="fonti"><p><b>Reale:</b> il rilievo, la pianta degli edifici dentro le mura, i tracciati di strade, torrenti e gran parte delle mura. È la città di oggi, usata come base.</p>
+  <p><b>Documentato:</b> le date dei monumenti segnate come tali nella Cronaca. Le forme sono semplificate e le altezze stimate.</p>
+  <p><b>Modelli dei monumenti:</b> pianta reale, alzati stimati da fotografie. Le chiese e i palazzi scomparsi (cattedrale vecchia, pieve, Duomo romanico, palazzo comunale, Porta Marmorea) sono ricostruiti per analogia.</p><p><b>Territorio:</b> il rilievo è reale (10 m attorno a Gubbio e ai castelli, 50 m nel resto del comune, 250 m all’orizzonte), così come i fiumi principali nel corso di oggi. I castelli stanno al loro posto reale, con la pianta di oggi dove esiste (Camporeggiano non ce l’ha); altezze, coronamenti e molte cinte sono stimati. Restano fuori decine di castelli in rovina. <b>Boschi e strade fuori città sono ipotesi:</b> percorsi calcolati sul rilievo, non tracciati storici.</p><p><b>Vie della città:</b> i tracciati e il corso del Camignano sono reali. Il piano delle vie, l’alveo, i ponti, i voltini, i muri a monte, le case-torri e la divisione dei lotti in singole facciate sono ipotesi.</p><details><summary><b>Nomi antichi di vie, piazze e quartieri</b></summary><p>«Ipotesi» vuol dire che il nome è più vecchio di quello di oggi, ma non si sa da quando. Le vie con «oggi» davanti hanno un nome antico non noto. Fonti: <a href="https://www.keytoumbria.com/Gubbio/Walk_I.html">Key to Umbria</a>, <a href="https://www.umbriametu.it/musei/museo-civico-palazzo-dei-consoli-gubbio/san-francesco-e-il-lupo-di-gubbio/la-gubbio-del-duecento/">MeTU</a>, <a href="https://www.studietruschi.org/wp-content/uploads/2021/06/SE04_14.pdf">Studi Etruschi</a>, OpenStreetMap.</p><ul id="nomi-a"></ul></details><p><b>Ipotesi:</b> l’anno di nascita di ogni casa comune, il suo aspetto, le lacune delle mura, le strade di campagna, il selciato delle vie.</p>
+  <p><b>Ipotesi ricostruttiva:</b> le case coloniche sparse nella piana e lungo le strade dei castelli, con aie, recinti, campi, animali e contadini. Che la campagna fosse abitata e coltivata è certo; nessuna di queste case, né il suo posto, corrisponde a un edificio documentato.</p>
+  <p><b>Ipotesi sui corsi d’acqua:</b> il tracciato dei torrenti è quello di oggi. Alveo, sponde, profondità, i ponticelli di legno dove passa una strada, canne, salici e pioppi sono ricostruiti: di com’erano nel Medioevo non abbiamo un rilievo.</p>
+  <p><b>Invenzione:</b> il podere della famiglia, campi e alberi.</p>
+  <p>Edifici: <a href="https://geoportale.cartografia.agenziaentrate.gov.it/">Agenzia delle Entrate, cartografia catastale</a> (CC BY 4.0), dati vettorializzati e modificati. Strade, mura e monumenti: © <a href="https://www.openstreetmap.org/copyright">contributori OpenStreetMap</a> (ODbL). Rilievo: <a href="https://tinitaly.pi.ingv.it/">TINITALY 1.1, INGV</a> (CC BY 4.0), ricampionato. Cronologia: in prevalenza <a href="https://keytoumbria.com/Gubbio/Monuments.html">Key to Umbria</a>, che cita Micalizzi, Belardi e altri; da verificare in archivio. Castelli: in prevalenza le schede di <a href="https://www.iluoghidelsilenzio.it/">I luoghi del silenzio</a>.</p>
+  <p><b>Licenze:</b> i dati geografici del gioco (<code>dati.js</code>, <code>territorio.js</code>) derivano da queste fonti e si possono riusare con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Il resto è elencato in «Crediti e licenze».</p></template>
+ <div id="carica"><h1>Ikuvium</h1><div id="barra" role="progressbar" aria-labelledby="msg" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><p id="msg">Caricamento modelli</p></div>
+</main>
+<script src="qualita.js?v=1aebd200"></script><script src="three.min.js?v=ac4679b1"></script><script src="gioco/neve.js?v=eb8f5cf4"></script><script src="OrbitControls.js?v=4d399970"></script><script src="GLTFLoader.js?v=6e15a0d6"></script><script src="dati.js?v=2f708d92"></script><script src="cronologia.js?v=33468362"></script><script src="figura.js?v=24bcacc1"></script><script src="figura_alta.js?v=178b97f9"></script><script src="territorio.js?v=cf81715c"></script><script src="acque.js?v=89496435"></script><script src="territorio_motore.js?v=57e89a9c"></script><script src="mercato.js?v=e95583f8"></script><script src="popolo.js?v=892aa724"></script><script src="borghi.js?v=71118206"></script><script src="poderi_alta.js?v=d4e0d6c2"></script><script src="poderi.js?v=7ddf7ef1"></script><script src="folla.js?v=dc32c3d8"></script><script src="boschi.js?v=0490bbcf"></script>
+<script src="case_alta.js?v=c3fc0546"></script><script src="mura_alta.js?v=77a0ea9c"></script><script src="gioco/macchine.js?v=b59d9ed8"></script><script src="palizzata.js?v=ca14b027"></script><script src="citta.js?v=2abef67b"></script>
+<script>
+{const $=i=>document.getElementById(i),NOMI={doc:'Documentato',trad:'Tradizione',ipo:'Ipotesi ricostruttiva',inv:'Invenzione narrativa'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function avvia(){
+ let C;try{C=creaCitta($('tela'))}catch(e){console.error(e);$('barra').hidden=true;$('msg').textContent='Questo browser non riesce ad aprire la grafica 3D (WebGL). Prova con un altro browser o attiva l’accelerazione hardware.';return}
+ window.citta=C;
+ const bolla=p=>`<span class="prova"><i style="background:${C.PROVE[p]}"></i>${NOMI[p]}</span>`;
+ // le frecce a schermo, per chi gioca con le dita
+ const passoUI=()=>{$('passi').hidden=C.modo!=='passo'};
+ for(const b of $('passi').children){const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);C.tasti.add(k)};b.onpointerup=b.onpointercancel=()=>C.tasti.delete(k);b.oncontextmenu=e=>e.preventDefault()}
+ $('fonti').content.querySelector('#nomi-a').innerHTML=VIE.flatMap(v=>v.nomi.map(n=>`<li><b>${esc(n.nome)}</b>, ${n.da?'dal '+n.da:n.prova==='doc'?'già nel 1151':n.fino||v.nomi.length>1?'prima del 1200':'da epoca non nota'}${n.fino?' al '+n.fino:''}${v.oggi&&v.oggi!==n.nome?` (oggi ${esc(v.oggi)})`:''} ${bolla(n.prova)}<br>${esc(n.t)}</li>`)).join('');
+ window.ui={vaiAnno:a=>C.aggiorna(a,false),passoUI,bolla};
+ C.suModelli=(n,t,fine)=>{const q=Math.round(n/t*100);$('barra').setAttribute('aria-valuenow',q);$('barra').firstChild.style.width=q+'%';$('msg').textContent=`Caricamento modelli ${q}%`;if(fine)window.modelliPronti=true};
+ C.vai([10,20],560,214,.62,0);C.aggiorna(C.OGGI,false);
+}
+requestAnimationFrame(()=>setTimeout(avvia,20));}
+</script><link rel="stylesheet" href="gioco/gioco.css?v=d45f2d8e"><script src="gioco/motore.js?v=739f4b50"></script><script src="mondo/gubbio.js?v=a256257b"></script><script src="missioni/indice.js?v=1e339f51"></script><script src="gioco/interfaccia.js?v=1458c9f4"></script><script src="gioco/carta.js?v=e348c826"></script><script src="gioco/avvio.js?v=9509180c"></script><script src="gioco/andatura.js?v=2592defd"></script><script src="gioco/riparo.js?v=4d905946"></script><script src="gioco/assedio_vista.js?v=c3465d7c"></script><script src="gioco/spedizione.js?v=2ca3ee72"></script>
+<script src="gioco/sanfabiano.js?v=fe152d9e"></script><script src="gioco/biscina_campo.js?v=6c3be82c"></script><script src="gioco/biscina.js?v=eadd276a"></script><script src="gioco/taverna.js?v=e95095af"></script><script src="gioco/rivolta_vista.js?v=06739814"></script><script src="gioco/rivolta_gioco.js?v=ee305523"></script><script src="gioco/ambiente.js?v=90f647f7"></script></body></html>

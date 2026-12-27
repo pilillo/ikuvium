@@ -1,0 +1,73 @@
+/* interfaccia di gioco; usa i colori della pagina */
+@media(hover:hover) and (pointer:fine){.in-gioco #passi{display:none!important}}
+#gioco{position:absolute;inset:0;pointer-events:none;z-index:6}#gioco button{pointer-events:auto}#gioco [hidden]{display:none!important}
+.g-nomi span{position:absolute;left:0;top:0;white-space:nowrap;background:var(--bg);color:var(--ink);padding:2px 8px;border-radius:4px;font-size:14px;font-weight:700}
+.g-obiettivo{position:absolute;left:12px;top:12px;display:flex;gap:12px;align-items:center;background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 14px;max-width:min(420px,calc(100% - 24px))}.g-obiettivo i{font-style:normal;font-size:26px;color:var(--acc);width:28px;text-align:center}.g-obiettivo span{display:block;color:var(--sub);font-size:15px}.g-obiettivo em{display:block;font-style:normal;font-size:15px;margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.g-barra{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.g-invito{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);font-weight:700;white-space:nowrap}
+.g-obiettivo:has(em:not([hidden]))~.g-avvisi{top:196px}.g-avvisi{position:absolute;left:12px;top:96px;display:grid;gap:6px;justify-items:start}.g-avvisi p{margin:0;background:var(--acc);color:var(--on);border-radius:6px;padding:5px 12px;font-weight:700;max-width:420px}
+.g-dialogo{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));max-height:70%;overflow:auto;background:var(--bg);color:var(--ink);border-radius:12px;padding:14px 18px;pointer-events:auto}
+.g-dialogo header{display:flex;gap:10px;align-items:baseline}.g-dialogo header b{font-size:20px;color:var(--acc)}.g-dialogo header span{color:var(--sub);font-size:15px}.g-dialogo p{margin:8px 0 12px;font-size:19px;line-height:1.45}
+.g-dialogo ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}.g-dialogo ol button{width:100%;text-align:left;padding:8px 12px}.g-dialogo kbd{display:inline-block;min-width:1.4em;margin-right:8px;color:var(--sub)}
+.g-velo{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(8,12,24,.55);pointer-events:auto;overflow:auto}.g-velo.g-pieno{background:rgba(8,12,24,.86)}
+.g-velo>div{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px 26px;width:min(460px,100%);max-height:100%;overflow:auto}.g-velo h2{margin:0 0 6px;font-size:30px}.g-velo h3{margin:14px 0 4px;font-size:17px;color:var(--acc)}.g-velo ul{margin:0;padding-left:18px}.g-sotto{color:var(--sub);margin:0 0 8px}
+.g-velo nav{display:grid;gap:8px;margin-top:16px}.g-velo nav button{padding:10px}
+.g-velo dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.g-velo dt{font-weight:700}.g-velo dd{margin:0}
+@media(max-width:700px){.g-invito{bottom:140px}.g-obiettivo{max-width:calc(100% - 130px)}}
+.g-velo .g-missione{display:block;width:100%;text-align:left;padding:8px 12px;margin:0 0 6px}.g-missione span{display:block;font-weight:400;font-size:15px}
+
+#g-carta{position:absolute;inset:auto;left:12px;bottom:12px;width:170px;height:170px;cursor:pointer;pointer-events:auto}#g-carta[hidden]{display:none}
+.g-mappa{position:static;inset:auto;display:block;width:100%;height:auto;flex:none;border-radius:10px;margin:0 0 10px}
+.g-carta-velo [role=dialog]{width:min(760px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);overflow:auto}
+.g-attr{display:block;font-size:13px;opacity:.75;margin:-4px 0 10px}
+.g-crediti [role=dialog]{width:min(680px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);overflow:auto}.g-crediti dl{display:block}.g-crediti dt{font-weight:700;margin-top:10px}.g-crediti dd{margin:0}.g-crediti a{color:inherit}
+.g-viaggio{display:flex;gap:8px;align-items:center;margin:0 0 6px}.g-viaggio>div{flex:1 1 auto;min-width:0}.g-viaggio span{display:block;font-size:14px;opacity:.75}.g-viaggio button{flex:none}
+/* prima pagina: titolo e voci a sinistra, Gubbio libera a destra */
+.g-velo.g-casa{place-items:center start;padding:clamp(20px,6vw,96px);background:linear-gradient(90deg,rgba(8,14,32,.82),rgba(8,14,32,.5) 34%,transparent 62%)}
+.g-velo.g-casa>div{background:none;padding:0;width:min(330px,100%);max-height:none;overflow:visible;color:#fff}.g-casa h2{font-size:clamp(68px,9vw,118px);margin:0 0 14px}
+@media(max-width:700px){.g-velo.g-casa{place-items:end center;background:linear-gradient(0deg,rgba(8,14,32,.88),rgba(8,14,32,.45) 60%,transparent)}.g-casa h2{text-align:center}}
+/* cronaca */
+.g-cronaca [role=dialog]{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 32px)}
+.g-linea{margin:18px 10px 14px}.g-linea>div{position:relative;height:4px;border-radius:2px;background:var(--line)}.g-linea i{position:absolute;left:0;top:0;height:100%;border-radius:2px;background:var(--acc)}
+.g-linea>div>span{position:absolute;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}.g-linea>div>span.si{border-color:var(--acc)}
+.g-linea b{position:absolute;top:-8px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--acc);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--acc);z-index:1}
+.g-linea p{display:flex;justify-content:space-between;margin:12px -8px 0;color:var(--sub);font-size:15px;font-variant-numeric:tabular-nums}.g-anno{font-weight:700;text-align:center;margin:0}
+@media(prefers-reduced-motion:no-preference){.g-linea i{transition:width 2.6s ease-in-out}.g-linea b{transition:left 2.6s ease-in-out}}
+.g-cronaca details{border-top:1px solid var(--line);padding:4px 0}.g-cronaca summary{cursor:pointer;padding:8px 0;min-height:44px}.g-cronaca summary span{color:var(--sub);margin-left:10px}.g-cronaca details p{margin:0 0 8px}.g-cronaca li{margin:3px 0}.g-cronaca h3{margin-top:8px}
+/* attività (gioco/attivita.js) */
+.g-attivita{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 14px;text-align:center;width:max-content;max-width:calc(100% - 24px)}
+.g-attivita p{margin:0;font-weight:700}.g-attivita small{display:block;color:var(--sub);font-size:14px;margin:2px 0 6px}.g-attivita.in-mira{bottom:auto;top:12px;max-width:min(640px,calc(100% - 140px))}.g-attivita.allarme{background:var(--acc);color:var(--on)}.g-attivita.allarme small{color:var(--on)}
+.g-prova [role=dialog]{width:min(620px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px)}
+.g-conto{font-weight:700;margin:6px 0}.g-conto.no{color:var(--acc)}
+.g-ritmo{display:block;width:100%;height:auto;border-radius:8px}.g-velo .g-batti{display:block;width:100%;padding:16px;margin-top:8px;font-size:20px;touch-action:manipulation}
+.g-righe{display:grid;gap:5px}.g-velo .g-riga{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;padding:8px 10px;min-height:40px}.g-riga kbd{color:var(--sub)}.g-velo .g-riga[aria-pressed=true]{background:var(--acc);color:var(--on)}.g-riga[aria-pressed=true] kbd{color:var(--on)}
+.g-tarsie{display:flex;gap:14px;justify-content:center}.g-tarsie figure{margin:0;text-align:center}.g-tarsie figcaption{font-weight:700;margin-bottom:4px}
+.g-tarsia{display:block;height:min(42vh,330px);width:auto;max-width:calc(50vw - 40px);background:#efe8d6;border-radius:6px}.g-banco{cursor:crosshair;user-select:none;-webkit-user-select:none}
+.g-legni{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.g-velo .g-legno[aria-pressed=true]{background:var(--acc);color:var(--on)}.g-legno[aria-pressed=true] kbd{color:var(--on)}
+.g-mirino{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000}
+.g-carica{position:absolute;left:50%;top:calc(50% + 70px);width:80px;height:6px;margin-left:-40px;background:#0008;border-radius:3px;overflow:hidden}.g-carica i{display:block;height:100%;background:#c9bfa4}.g-carica.pronta i{background:#8fd07a}
+.g-comandi{position:absolute;right:12px;bottom:110px;display:flex;flex-direction:column;gap:8px}.g-comandi button{min-width:110px;min-height:52px;touch-action:none;user-select:none;-webkit-user-select:none}
+/* l'anno, sempre in vista */
+.g-tempo{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:grid;justify-items:center;gap:0;padding:4px 16px 8px;min-width:180px;border:0;border-radius:10px}
+.g-tempo b{font:600 38px/1 'Grenze Gotisch','UnifrakturCook',Georgia,serif;font-variant-numeric:tabular-nums}.g-tempo span{color:var(--sub);font-size:15px;white-space:nowrap}
+.g-tempo i{position:relative;display:block;width:100%;height:3px;margin-top:5px;border-radius:2px;background:var(--line)}.g-tempo u{position:absolute;left:0;top:0;height:100%;border-radius:2px;background:var(--acc)}
+.g-tempo s{position:absolute;top:-2px;width:7px;height:7px;margin-left:-3px;border-radius:50%;background:var(--line)}.g-tempo s.si{background:var(--acc)}
+#gioco:has(.g-attivita.in-mira:not([hidden])) .g-tempo{display:none}
+/* sotto i mille punti in alto non c'è posto accanto all'obiettivo: resta la cifra, in basso a destra */
+@media(max-width:1000px){.g-tempo{left:auto;right:12px;top:auto;bottom:12px;transform:none;min-width:0;padding:4px 12px 9px}.g-tempo b{font-size:32px}.g-tempo span{display:none}}
+/* gli anni che corrono sulla città */
+.g-velo.g-scorre{background:none;place-items:stretch;padding:0;overflow:hidden}.g-velo.g-scorre>div{background:none;color:#fff;width:100%;height:100%;padding:0 max(24px,8vw) 28px;display:flex;flex-direction:column;align-items:center;border-radius:0;overflow:hidden}
+.g-scorre h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.g-cifra{margin:4vh 0 auto;font:600 clamp(96px,15vw,200px)/1 'Grenze Gotisch','UnifrakturCook',Georgia,serif;font-variant-numeric:tabular-nums;text-shadow:0 2px 4px rgba(8,12,24,.75),0 0 46px rgba(8,12,24,.7)}
+.g-scorre .g-linea{align-self:stretch;margin:0 0 6px}.g-scorre .g-linea p{color:#fff;font-weight:700;text-shadow:0 1px 3px #08101f,0 0 8px #08101f}.g-scorre .g-linea i,.g-scorre .g-linea b{transition:none}.g-scorre nav{margin-top:4px}
+@media(prefers-reduced-motion:no-preference){.g-velo.g-scorre{animation:g-schiara 1.1s ease-out}}@keyframes g-schiara{from{background:rgba(8,12,24,1)}to{background:rgba(8,12,24,0)}}
+/* il racconto dopo la corsa: in basso, con la città nuova in vista */
+.g-velo.g-dopo{background:none;place-items:end center;padding-bottom:28px}.g-dopo>div{width:min(620px,100%)}
+
+/* la fine: l'ultima inquadratura sfuma nel nero, poi la scritta e, dopo, i pulsanti */
+.g-velo.g-fine{background:#000;animation:g-nero 9s ease-in both}.g-velo.g-fine>div{background:none;box-shadow:none;border:0;text-align:center;color:#f3e7c6}
+.g-fine h2{font-size:clamp(96px,18vw,230px);letter-spacing:.08em;animation:g-appare 4s 3s ease both;text-shadow:0 0 40px rgba(0,0,0,.9)}.g-fine h2+*{color:#f3e7c6;animation:g-appare 3s 6s ease both}
+.g-fine button{animation:g-appare 2s 11s ease both}
+@keyframes g-nero{from{background:rgba(0,0,0,0)}35%{background:rgba(0,0,0,.25)}to{background:rgba(0,0,0,1)}}
+@keyframes g-appare{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+/* la scritta FINE: tutta la larghezza, in un carattere che si legge subito */
+.g-velo.g-fine>div{width:100%;max-width:none;max-height:none;overflow:visible}.g-fine h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:.3em;margin-right:-.3em;font-size:clamp(72px,14vw,190px)}.g-fine nav{width:min(330px,100%);margin:0 auto}
