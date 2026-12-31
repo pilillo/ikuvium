@@ -33,6 +33,8 @@ Gioco.missione({
       vinta: [{ passo: 'vivi' }, { salto: { anno: 1349, titolo: '1349', testo: 'Fiora non c’è più. Chi è rimasto torna al lavoro.', protagonista: tino(27, 1.3, '#7a5a2c'), luogo: 'cantiere', scarto: [0, -6] } }],
       persa: [{ diario: 'Non hai finito di scavare prima di notte: ha finito il frate, da solo.' }, { passo: 'vivi' }, { salto: { anno: 1349, titolo: '1349', testo: 'Fiora non c’è più. Chi è rimasto torna al lavoro.', protagonista: tino(27, 1.3, '#7a5a2c'), luogo: 'cantiere', scarto: [0, -6] } }] },
     { id: 'vivi', testo: '1349. Torna al cantiere da Mastro Nuccio', meta: { persona: 'nuccio' } },
+    /* un giorno libero nel 1350: qui si può prendere la missione del grano (grano.js) */
+    { id: 'raduno', testo: '1350. L’ariete parte domattina: parla con Bartolo, all’argano', meta: { persona: 'bartolo' } },
     { id: 'carbonana', testo: '1350. Con l’ariete sotto Carbonana ribelle', prova: 'carbonana', sotto: 'La ribellione di Carbonana del 1350 è documentata. L’assedio e Tino all’ariete sono inventati.',
       vinta: [{ valore: { Nome: 1 } }, { diario: '1350: il tuo ariete ha sfondato la porta di Carbonana.' }, ...dopoCarbonana],
       persa: [{ valore: { Sangue: 1 } }, { diario: '1350: a Carbonana la porta ha retto, e sei tornato con pochi.' }, ...dopoCarbonana] },
@@ -49,7 +51,9 @@ Gioco.missione({
       persa: [{ valore: { Sangue: 1 } }, { diario: '1355: a Vallingegno il tuo ariete non è passato. Il castello lo hanno preso dopo, altri.' }, ...baldoSoldato] }
   ],
   dialoghi: {
-    bartolo: d([['registro', 'a'], ['porte', 'p']], {
+    bartolo: d([['registro', 'a'], ['raduno', 'r'], ['porte', 'p']], {
+      r: { testo: 'La trave è pronta e la punta è ferrata. Domattina si va a Carbonana. Se hai qualcosa da sbrigare in città, sbrigalo oggi: Ceccolo, il carrettiere, cercava qualcuno.', risposte: [
+        { testo: 'Ho finito. Partiamo.', fa: [{ passo: 'carbonana' }] }, { testo: 'Dammi ancora un poco.' }] },
       a: { testo: 'Tu sai leggere, no? Allora dimmi perché risulto pagato per nove giorni, se ne ho lavorati dodici.', risposte: [
         { testo: 'Ti segnano meno. Lo dico io a Nuccio.', fa: [{ flag: 'detto' }, { valore: { Nome: 1 } }, { passo: 'sfoglia' }] },
         { testo: 'Meglio non guardare i registri degli altri.', fa: [{ valore: { Parte: 1 } }, { passo: 'sfoglia' }] }] },
@@ -62,8 +66,8 @@ Gioco.missione({
         { testo: 'Niente. Volevo solo lavorare.', fa: [{ diario: 'Sulle giornate di Bartolo hai taciuto.' }], vai: 'peste' }] },
       peste: { testo: 'Ne riparliamo. Il palazzo deve salire, con tre giornate in più o in meno. Torna alla tua pietra.', risposte: [{ testo: 'Torno alla pietra.', fa: [{ passo: 'acqua' }, { salto: { anno: 1348, titolo: '1348', testo: 'Tre anni dopo, il male arrivato dal mare è entrato anche in città. Le campane suonano, finché c’è chi le suona.', protagonista: tino(26, 1.2, '#7a5a2c'), luogo: 'cantiere', scarto: [0, -6] } }] }] },
       v: { testo: 'Mezza squadra non c’è più. I magistrati entrano nel palazzo, e quello del Podestà lo dichiarano compiuto. Tu e io sappiamo che non lo è.', risposte: [
-        { testo: 'Lo finiremo noi, un pezzo alla volta.', fa: [{ valore: { Nome: 1 } }, { diario: 'I palazzi sono stati consegnati. La terrazza resta grezza.' }, { passo: 'carbonana' }, { salto: { anno: 1350, titolo: '1350', testo: 'Giovanni Gabrielli si impadronisce della città, e Carbonana si ribella. Partono anche gli uomini delle arti: a Tino tocca l’ariete.', protagonista: tino(28, 1.3, '#7a5a2c') } }] },
-        { testo: 'Scrivano quello che vogliono. Io torno al podere.', fa: [{ valore: { Terra: 1 } }, { diario: 'Dopo la peste hai guardato di più alla terra.' }, { passo: 'carbonana' }, { salto: { anno: 1350, titolo: '1350', testo: 'Giovanni Gabrielli si impadronisce della città, e Carbonana si ribella. Partono anche gli uomini delle arti: a Tino tocca l’ariete.', protagonista: tino(28, 1.3, '#7a5a2c') } }] }] } }),
+        { testo: 'Lo finiremo noi, un pezzo alla volta.', fa: [{ valore: { Nome: 1 } }, { diario: 'I palazzi sono stati consegnati. La terrazza resta grezza.' }, { passo: 'raduno' }, { salto: { anno: 1350, titolo: '1350', testo: 'Giovanni Gabrielli si impadronisce della città, e Carbonana si ribella. Partono anche gli uomini delle arti: a Tino tocca l’ariete.', protagonista: tino(28, 1.3, '#7a5a2c') } }] },
+        { testo: 'Scrivano quello che vogliono. Io torno al podere.', fa: [{ valore: { Terra: 1 } }, { diario: 'Dopo la peste hai guardato di più alla terra.' }, { passo: 'raduno' }, { salto: { anno: 1350, titolo: '1350', testo: 'Giovanni Gabrielli si impadronisce della città, e Carbonana si ribella. Partono anche gli uomini delle arti: a Tino tocca l’ariete.', protagonista: tino(28, 1.3, '#7a5a2c') } }] }] } }),
     lippa: d([['acqua', 'a'], ['luglio', 'l']], {
       a: { testo: 'Fiora, tua madre, ha la febbre da ieri. E la vicina ha due bambini soli. L’acqua di un secchio non basta per tutti.', risposte: [
         { testo: 'La porto a mia madre.', fa: [{ valore: { Sangue: 1 } }, { diario: 'Hai vegliato Fiora fino all’ultimo.' }, { passo: 'portare' }] },

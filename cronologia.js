@@ -128,7 +128,10 @@ window.CAPITOLI = [
  {n:5,da:1300,a:1302,titolo:'La casa del podestà',chi:'Fiora di Vannuccio, 17 anni',dove:'capitano',t:'A servizio dai Gabrielli, con un fratello ghibellino bandito.'},
  {n:6,da:1340,a:1354,titolo:'La pietra e la peste',chi:'Tino di Fiora, 18 anni',dove:'consoli',t:'Il cantiere del Palazzo dei Consoli, il 1348, la signoria di Giovanni Gabrielli.'},
  {n:7,da:1376,a:1384,titolo:'La rocca sulla Flaminia',chi:'Baldo di Tino, 24 anni',dove:'p_castello',t:'Guarnigione a Cantiano, un parente dall’altra parte, la città che si dà ai Montefeltro.'},
+ {da:1422,a:1422,titolo:'Un bambino a Petroia',chi:'Antonio di Agnolo, 10 anni',dove:'petroia',t:'Nel castello di Petroia nasce Federico da Montefeltro. Antonio porta l’acqua.'},
+ {da:1441,a:1441,titolo:'La presa di San Leo',chi:'Antonio di Agnolo, 29 anni',dove:'p_castello',t:'Federico ha diciannove anni e vuole una rocca che non si prende. Si sale dalla rupe, di notte.'},
  {n:8,da:1444,a:1456,titolo:'Il bronzo',chi:'Antonio di Agnolo, 32 anni',dove:'teatro',t:'L’aratro tocca metallo. Nessuno sa leggere quelle lettere.'},
+ {da:1460,a:1461,titolo:'Il guado del Tordino',chi:'Berardo di Antonio, 18 anni',dove:'p_castello',t:'Berardo segue Filippo da Gubbio nel Regno, con Federico contro il Piccinino.'},
  {n:9,da:1470,a:1482,titolo:'Lo Studiolo',chi:'Nanni di Antonio, 14 anni',dove:'ducale',t:'Dalla capanna fuori le mura al palazzo del duca, l’ultima corsa sul monte.'}
 ];
 

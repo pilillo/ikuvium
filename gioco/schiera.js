@@ -20,15 +20,16 @@ const tinta = (chiave, fa) => { if (!tinte.has(chiave)) tinte.set(chiave, fa());
 
 /* scene.clone non basta: la pelle resterebbe legata allo scheletro originale */
 function copia(scena) {
-  const c = scena.clone(true), nome = new Map(), pelli = [];
+  const c = scena.clone(true), uno = window.Fluidita.scheletri(T3), nome = new Map(), pelli = [];
   c.traverse(o => nome.set(o.name, o)); scena.traverse(o => { if (o.isSkinnedMesh) pelli.push(o); });
-  for (const o of pelli) { const m = nome.get(o.name); m.bind(new T3.Skeleton(o.skeleton.bones.map(x => nome.get(x.name)), o.skeleton.boneInverses), o.bindMatrix.clone()); m.frustumCulled = false; }
+  for (const o of pelli) { const m = nome.get(o.name); m.bind(uno(o.skeleton.bones.map(x => nome.get(x.name)), o.skeleton.boneInverses), o.bindMatrix.clone()); m.frustumCulled = false; }
   return { radice: c, nome };
 }
 
 /* un modello animato: copia, clip, dissolvenze */
 function figura(M) {
-  const { radice, nome } = copia(M.scena), mixer = new T3.AnimationMixer(radice); let ora = null, clip = '', mossa = -1;
+  const { radice, nome } = copia(M.scena); let ricca = false; radice.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes.color) ricca = true; }); if (ricca && window.Visi && M !== MODELLI.cavallo) window.Visi.applica(T3, radice, 'uomo', window.Visi.prossimo('uomo'));
+  const mixer = new T3.AnimationMixer(radice); let ora = null, clip = '', mossa = -1;
   function suona(n, m, secco) {
     if (n === clip && !(UNA_VOLTA[n] && m !== mossa)) return ora;
     const a = mixer.clipAction(M.clip[n]); a.reset(); if (UNA_VOLTA[n] || n === 'sella_affondo') { a.setLoop(T3.LoopOnce, 1); a.clampWhenFinished = true; }

@@ -14,7 +14,7 @@ function avvia(C, ui) {
   let inProva = false, viaggio = null, M = null, attivo = false, battuta = null, eraTerza = false, vicino = null, figure = {}, posti = {}, fermo = 0;
   const persone = new window.THREE.Group(); C.scena.add(persone);
   /* persone solide (folla.js, se c'è): la posizione di base resta la nostra, chi spinge sposta solo la figura */
-  C.folla && C.folla.aggiungi(l => { if (attivo && !inProva) for (const id in figure) l.push({ o: figure[id].gruppo, p: postoDi(id), fisso: false }); });
+  C.folla && C.folla.aggiungi(l => { if (attivo && !inProva) for (const id in figure) { const q = postoDi(id), w = lavori[id]; l.push({ o: figure[id].gruppo, p: w ? [q[0] + w.dx, q[1] + w.dy] : q, fisso: !!(w && w.m.fermo) }); } });
 
   const leggi = () => { try { return JSON.parse(localStorage.getItem(CHIAVE)); } catch (e) { return null; } };
   /* la partita sta nella memoria del browser */
@@ -102,10 +102,34 @@ function avvia(C, ui) {
       fine: vinta => { eventi(M.risolta(m.id, vinta)); salva(); } });
   }
 
+  /* ---- il lavoro di ciascuno (mestieri.js): lo si trova che fa qualcosa, e smette quando ci si avvicina ---- */
+  const lavori = {}; if (!window.Mestieri) { const s = document.createElement('script'); s.src = 'gioco/mestieri.js'; s.onerror = () => console.error('Manca gioco/mestieri.js'); s.onload = () => attivo && popola(); document.body.append(s); }
+  /* da che parte lavora: dove ha spazio davanti per il banco, e meglio con le spalle a un muro */
+  function versoDi(q) { let m = 0, voto = -1e9; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, u = [Math.sin(a), Math.cos(a)], libera = r => !C.ostacolo(q[0] + u[0] * r, q[1] + u[1] * r); let v = 0; for (const r of [.7, 1.2, 1.7, 2.6, 4]) v += libera(r) ? 1 : -3; for (const r of [1.2, 2, 3]) if (!libera(-r)) v += 1.2; v -= Math.abs(C.quota(q[0] + u[0], q[1] + u[1]) - C.quota(...q)) * 4; if (v > voto) { voto = v; m = a; } } return m; }
+  function lavora(id, f, q) {
+    const nome = window.Mestieri && window.Mestieri.di(id), a = aspettoDi(id); if (lavori[id] && lavori[id].nome === nome) { const w = lavori[id]; if (dist(w.q, q) > .1) { w.q = q; w.verso = versoDi(q); } if (Object.keys(w.m.mani).length) f.vesti({ ...a, mani: w.m.mani }); }
+    else if (nome) { const m = window.Mestieri.crea(window.THREE, f, nome, a.scala || 1); lavori[id] = { nome, m, q, verso: versoDi(q), giro: null, dx: 0, dy: 0 }; f.vesti({ ...a, mani: m.mani }); }
+    const w = lavori[id]; if (!w) return; const T = w.m.terra; T.userData.persona = true; T.position.set(q[0], C.quota(...q) - 500, -q[1]); T.rotation.y = -w.verso;
+    /* banco e attrezzi seguono la pendenza, sennò da un lato restano per aria */
+    { const u = [Math.sin(w.verso), Math.cos(w.verso)], h = r => C.quota(q[0] + u[0] * r, q[1] + u[1] * r); T.position.y += lim_(h(.75) - h(0), -.35, .35) * .9; }
+    persone.add(T); w.giro = w.verso; f.gruppo.rotation.y = -w.verso;
+  }
+  const lim_ = (v, a, b) => Math.max(a, Math.min(b, v)), stretto = a => Math.atan2(Math.sin(a), Math.cos(a));
+  function anima(dt) {
+    const g = C.giocatore; let mosso = false;
+    for (const id in figure) { const w = lavori[id]; if (!w) continue; const q = postoDi(id), d = dist([g.x, g.y], q); if (d > 70) continue; const f = figure[id], ascolta = d < 4.2 || !!battuta && battuta.persona === id, verso = Math.atan2(g.x - q[0] - w.dx, g.y - q[1] - w.dy);
+      /* chi è in piedi si volta tutto; chi sta seduto o in ginocchio gira il capo, e il corpo solo quanto serve */
+      const dritto_ = w.verso + w.m.scarto.verso, scarto = stretto(verso - w.verso), meta = !ascolta ? dritto_ : w.m.fermo ? w.verso + Math.sign(scarto) * Math.max(0, Math.abs(scarto) - .7) : verso;
+      w.giro += stretto(meta - w.giro) * Math.min(1, dt * (ascolta ? 6 : 3.5)); f.gruppo.rotation.y = -w.giro; const testa = ascolta ? -stretto(verso - w.giro) : 0;
+      w.dx = Math.cos(w.verso) * w.m.scarto.x; w.dy = -Math.sin(w.verso) * w.m.scarto.x; if (w.m.scarto.x) { const x = q[0] + w.dx, y = q[1] + w.dy; if (d > 9) f.gruppo.position.set(x, C.quota(x, y) - 500, -y); else f.gruppo.position.y = C.quota(x, y) - 500; }
+      w.m.passo(dt, { ascolta, testa }); mosso = true; }
+    if (mosso) C.tocca();
+  }
+
   function popola() {
     persone.clear(); figure = {}; U.etichette.textContent = '';
     if (!attivo) return C.tocca();
-    for (const [id] of M.presenti()) { const q = postoDi(id), f = fatte[id] || (fatte[id] = (window.creaFiguraAlta || window.creaFigura)(window.THREE)); f.pronta = () => { f.posa(0, 0, false); C.tocca(); }; f.vesti(aspettoDi(id)); f.gruppo.visible = true; f.posa(0, 0, false); f.gruppo.position.set(q[0], C.quota(...q) - 500, -q[1]); persone.add(f.gruppo); figure[id] = f; }
+    for (const [id] of M.presenti()) { const q = postoDi(id), f = fatte[id] || (fatte[id] = (window.creaFiguraAlta || window.creaFigura)(window.THREE)); f.pronta = () => { f.posa(0, 0, false); C.tocca(); }; f.vesti(aspettoDi(id)); f.gruppo.visible = true; f.posa(0, 0, false); f.gruppo.position.set(q[0], C.quota(...q) - 500, -q[1]); persone.add(f.gruppo); figure[id] = f; lavora(id, f, q); }
     C.tocca();
   }
 
@@ -121,11 +145,11 @@ function avvia(C, ui) {
   }
   /* le spedizioni ai castelli (spedizione.js): si giocano a sé, la partita salvata non si tocca */
   /* «Spedizioni e battaglie»: si rigioca ciò che si è già giocato nella storia, il resto si vede ma è disattivato. L'elenco sta fuori dal salvataggio:
-     ricominciando da capo resta. Il trucco (1151 sulla tastiera, o sette tocchi sul titolo) le apre tutte. Gli scontri che nella storia non ci sono si aprono quando si arriva al loro anno */
+     ricominciando da capo resta. Il trucco (1151 sulla tastiera, o sette tocchi sul titolo) le apre tutte. */
   const TRUCCO = '1151', CHIAVE_TUTTE = 'ikuvium.tutte', CHIAVE_GIOCATE = 'ikuvium.giocate';
   const giocate = () => { try { return new Set(JSON.parse(localStorage.getItem(CHIAVE_GIOCATE) || '[]')); } catch (e) { return new Set(); } };
   const segnaGiocate = ids => { try { const g = giocate(); ids.forEach(i => g.add(i)); localStorage.setItem(CHIAVE_GIOCATE, JSON.stringify([...g])); } catch (e) { /* senza memoria si gioca lo stesso */ } };
-  const FUORI_STORIA = ['scorreria', 'convoglio'], nelMenu = (nome, p) => ({ assedio: ['mura', 'sortita'], tordino: ['sanfabiano'], vallingegno: ['assedio'], rivolta: [`${p.giornata || 'rivolta'}_${p.parte}`] })[nome] || [nome];
+  const nelMenu = (nome, p) => ({ assedio: ['mura', 'sortita'], tordino: ['sanfabiano'], vallingegno: ['assedio'], rivolta: [`${p.giornata || 'rivolta'}_${p.parte}`] })[nome] || [nome];
   let tutte = false, cifre = ''; try { tutte = localStorage.getItem(CHIAVE_TUTTE) === 'si'; } catch (e) { /* senza memoria restano chiuse */ }
   const apriTutte = () => { if (tutte) return; tutte = true; try { localStorage.setItem(CHIAVE_TUTTE, 'si'); } catch (e) { /* vale fino alla ricarica */ } spedizioni(); };
   const trucco = k => { if (!/^\d$/.test(k) || !document.querySelector('.g-velo.g-spedizioni')) return; cifre = (cifre + k).slice(-TRUCCO.length); if (cifre === TRUCCO) { cifre = ''; apriTutte(); } };
@@ -203,9 +227,9 @@ function avvia(C, ui) {
     ferma(); const tela = U.el('canvas', { class: 'g-mappa', width: '900', height: '620' }), l = segni(), qui = [C.giocatore.x, C.giocatore.y];
     const metri = s => { const d = dist(qui, [s.x, s.y]); return d > 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 5) * 5 + ' m'; };
     const righe = l.filter(s => s.missione).map(s => U.el('button', { class: 'g-missione', onclick: () => { if (s.tipo === 'attiva') M.segui(s.missione.id); salva(); torna(); } }, U.el('b', {}, (s.tipo === 'nuova' ? '! Da iniziare · ' : '● In corso · ') + s.missione.titolo), U.el('span', {}, `${s.chi} · ${metri(s)}`)));
-    U.pannello({ titolo: 'Mappa', sotto: `Anno ${M.stato.anno}. ${window.Gioco.dovSei(C.giocatore)} In giallo le missioni da iniziare, in rosa quelle in corso.`, indietro: torna, classe: 'g-carta-velo',
+    U.pannello({ titolo: 'Mappa', sotto: `Anno ${M.stato.anno}. ${window.Gioco.dovSei(C.giocatore)} ${vista === 'dintorni' ? 'Le città vicine si vedono, ma non si raggiungono.' : 'In giallo le missioni da iniziare, in rosa quelle in corso.'}`, indietro: torna, classe: 'g-carta-velo',
       corpo: [tela, U.el('small', { class: 'g-attr' }, 'Dati: © contributori OpenStreetMap, Agenzia delle Entrate, INGV'), ...(righe.length ? righe : [U.el('p', {}, 'Nessuna missione aperta in quest’anno.')])],
-      voci: [{ testo: 'Chiudi', fa: torna }, { testo: 'Viaggi', fa: () => viaggi(() => mappa(torna, vista)) }, { testo: vista === 'citta' ? 'Territorio e castelli' : 'La città', fa: () => mappa(torna, vista === 'citta' ? 'territorio' : 'citta') }] });
+      voci: [{ testo: 'Chiudi', fa: torna }, { testo: 'Viaggi', fa: () => viaggi(() => mappa(torna, vista)) }, ...[['citta', 'La città'], ['territorio', 'Territorio e castelli'], ['dintorni', 'Le città vicine']].filter(([v]) => v !== vista).map(([v, testo]) => ({ testo, fa: () => mappa(torna, v) }))] });
     window.Gioco.disegnaCarta(tela, { anno: M.stato.anno, io: io(), segni: l, intera: true, vista, mon: C.mon, mondo: C.carta() });
   }
 
@@ -268,6 +292,10 @@ function avvia(C, ui) {
     carbonana: { titolo: 'Carbonana ribelle, 1350', via: 'Parti con i fanti', apri: fine => spedizione('carbonana', fine) },
     taverna: { titolo: 'La taverna di Menico', via: 'Entra', apri: async fine => window.Taverna.apri(esito => fine(esito === null ? 'rinvio' : esito ? 'bene' : 'male')) },
     tordino: { titolo: 'Il guado del Tordino', via: 'In sella', apri: fine => spedizione('sanfabiano', fine) },
+    convoglio: { titolo: 'Il grano sotto assedio, 1350', via: 'Con i carri', apri: fine => spedizione('convoglio', fine) },
+    scorreria: { titolo: 'Scontro nel piano, 1381', via: 'Monta a cavallo', apri: fine => spedizione('scorreria', fine) },
+    /* scalata.js: la rupe, le mura, la porta; a chi non riesce la storia va avanti lo stesso */
+    sanleo: { titolo: 'La presa di San Leo, 1441', via: 'Alla rupe', apri: fine => spedizione('sanleo', fine) },
     vallingegno: { titolo: 'Vallingegno ribelle, 1355', via: 'Va’ con l’ariete', apri: fine => spedizione('assedio', fine) },
     /* il finale (ceri.js): si guarda, e si resta in cima accanto ai Ceri */
     ceri: { titolo: 'I Ceri', via: 'Guarda la corsa', apri: async fine => { const carica = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); }); if (!window.Ceri) await carica('gioco/ceri.js'); if (!window.SUONI_CERI) await carica('gioco/suoni_ceri.js').catch(() => {}); /* senza registrazioni la corsa si vede lo stesso */ if (window.ambiente) await Promise.race([window.ambiente.preparaFesta(), new Promise(r => setTimeout(r, 4000))]); ceri && ceri.togli(); ceri = window.Ceri.crea(C); ceri.gioca({ avviso: t => U.avviso(t), pulsanti: v => U.pulsanti(v), anno: a => ui.vaiAnno(a), poi: () => fine('bene') }); } } };
@@ -287,7 +315,7 @@ function avvia(C, ui) {
   function rimanda() { M.stato.seguita = null; riprendi(); salva(); }
   function affronta(nome, p) {
     C.guida(null); salva(); inProva = true; U.chiudiPannello(); U.bersaglio(null); U.pulsanti([]); U.chiedi(null); U.etichette.textContent = ''; persone.clear(); C.tasti.clear();
-    PROVE[nome].apri((vinta, conti) => { if (vinta && vinta !== 'rinvio') segnaGiocate([...nelMenu(nome, p), ...FUORI_STORIA.filter(id => { const v = window.Spedizioni.voci.find(x => x.id === id); return v && v.anno <= M.stato.anno; })]); inProva = false; popola(); if (vinta === 'rinvio') rimanda(); else if (vinta) { riprendi(); eventi(M.superata(nome, vinta === 'male', conti)); salva(); /* dopo riprendi: il salto apre il suo riquadro */ } else principale(); }, p)
+    PROVE[nome].apri((vinta, conti) => { if (vinta && vinta !== 'rinvio') segnaGiocate(nelMenu(nome, p)); inProva = false; popola(); if (vinta === 'rinvio') rimanda(); else if (vinta) { riprendi(); eventi(M.superata(nome, vinta === 'male', conti)); salva(); /* dopo riprendi: il salto apre il suo riquadro */ } else principale(); }, p)
       .catch(e => { console.error(e); inProva = false; document.body.classList.remove('in-assedio'); popola(); principale(); });
   }
   /* si torna alla prima pagina: la partita è salvata e la città resta senza protagonista */
@@ -338,7 +366,7 @@ function avvia(C, ui) {
   function salto(e) {
     posti = {}; ferma(); passaIlTempo(); const lasciato = ultimo, da = M.stato.anno - e.anni, lungo_ = e.anni >= 5 && !MUTO, g0 = C.giocatore; ultimo = null;
     if (lungo_) scorri(da, M.stato.anno, racconta); else racconta();
-    function racconta() { U.pannello({ titolo: e.titolo || `${e.anni} anni dopo`, sotto: e.testo, classe: lungo_ ? 'g-dopo' : 'g-pieno', corpo: [linea(M.stato.anno, lungo_ ? null : da), U.el('p', { class: 'g-anno' }, `${da} → ${M.stato.anno}`)], voci: [{ testo: 'Avanti', fa: () => { U.chiudiPannello(); ui.vaiAnno(M.stato.anno); C.vesti(M.stato.protagonista.aspetto); if (C.sella) C.monta(); posti = {}; popola(); riprendi(); if (C.modo !== 'passo') metti(C.ostacolo(g0.x, g0.y) ? libero(g0.x, g0.y) : [g0.x, g0.y], g0.yaw * 180 / Math.PI); /* dal volo si torna a terra dov'eravamo */ if (e.luogo) { const q = dove(e.luogo), s = e.scarto || [0, 0]; metti(libero(q[0] + s[0], q[1] + s[1]), Math.atan2(-s[0], -s[1]) * 180 / Math.PI); }
+    function racconta() { U.pannello({ titolo: e.titolo || `${e.anni} anni dopo`, sotto: e.testo, classe: lungo_ ? 'g-dopo' : 'g-pieno', corpo: [linea(M.stato.anno, lungo_ ? null : da), ...(e.anni ? [U.el('p', { class: 'g-anno' }, `${da} → ${M.stato.anno}`)] : [])], voci: [{ testo: 'Avanti', fa: () => { U.chiudiPannello(); ui.vaiAnno(M.stato.anno); C.vesti(M.stato.protagonista.aspetto); if (C.sella) C.monta(); posti = {}; popola(); riprendi(); if (C.modo !== 'passo') metti(C.ostacolo(g0.x, g0.y) ? libero(g0.x, g0.y) : [g0.x, g0.y], g0.yaw * 180 / Math.PI); /* dal volo si torna a terra dov'eravamo */ if (e.luogo) { const q = dove(e.luogo), s = e.scarto || [0, 0]; metti(libero(q[0] + s[0], q[1] + s[1]), Math.atan2(-s[0], -s[1]) * 180 / Math.PI); }
       /* non ci si ritrova faccia a faccia con chi si è appena lasciato anni fa */
       { const g = [C.giocatore.x, C.giocatore.y], accanto = lasciato && (dist(g, lasciato.posto) < 14 || M.presenti().some(([id]) => id === lasciato.id) && dist(g, postoDi(lasciato.id)) < 14); if (accanto && !C.sella) { const n = altrove(lasciato.posto); metti(n.p, Math.atan2(n.verso[0] - n.p[0], n.verso[1] - n.p[1]) * 180 / Math.PI); } } if (e.avviso) U.avviso(e.avviso); salva(); } }] }); }
   }
@@ -355,13 +383,14 @@ function avvia(C, ui) {
     /* si parla in prima persona, rivolti a chi risponde: così il protagonista non lo copre */
     if (battuta) { const q = postoDi(id), g = C.giocatore, a = Math.atan2(q[0] - g.x, q[1] - g.y); const lato = [0, .6, -.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, Math.PI].map(d => a + d).find(b => [1, 2.1, 3].every(r => !C.ostacolo(q[0] - Math.sin(b) * r, q[1] - Math.cos(b) * r)));
       const v = lato === undefined ? a : lato, qui = [q[0] - Math.sin(v) * 2.1, q[1] - Math.cos(v) * 2.1];
-      metti(qui, v * 180 / Math.PI, Math.atan2(C.quota(...q) - C.quota(...qui) - .1, 2.1) - .25); /* il viso resta sopra il riquadro */ eraTerza = C.terza; if (eraTerza) C.vista(); } if (battuta) { mostra(); eventi(battuta.eventi); } }
+      metti(qui, v * 180 / Math.PI, Math.atan2(C.quota(...q) - C.quota(...qui) - .1 - (lavori[id] ? lavori[id].m.giu : 0), 2.1) - .25); /* il viso resta sopra il riquadro */ eraTerza = C.terza; if (eraTerza) C.vista(); } if (battuta) { mostra(); eventi(battuta.eventi); } }
 
   /* ---- ciclo: obiettivo, nomi, vicinanze ---- */
   function ciclo(t) {
     requestAnimationFrame(ciclo); const dt = Math.min((t - prima_) / 1000 || 0, .1); prima_ = t; muoviCarriola(); if (window.Neve) { const s = attivo && !inProva && M.seguita(); window.Neve.imposta(C, !!(s && s.passo.neve && C.modo === 'passo')); /* dall'alto, fra un anno e l'altro, niente neve */ window.Neve.nevica(C, dt); } if (!attivo || inProva || scorre) { tonda.hidden = true; U.anno(null); if (casa && !MUTO && t - giro > 30) { giro = t; inquadra(t - casa); } return; }
     const g = C.giocatore, qui = [g.x, g.y], libero_ = !battuta && !U.menuAperto;
     if (!libero_) C.tasti.clear();
+    anima(dt);
     { const p = M.stato.protagonista, y = M.stato.anno; U.anno(libero_ ? { anno: y, chi: `${p.nome}, ${p.eta} anni`, segno: lungo(y), capitoli: CAP.map(c => lungo(c.da)), fa: () => cronaca() } : null); }
     /* un'attività in città ha la precedenza: niente dialoghi, salti o arrivi finché dura */
     if (A.inCorso) {
@@ -382,7 +411,7 @@ function avvia(C, ui) {
     vicino = null; let vd = 3.5;
     for (const [id, p] of M.presenti()) { const q = postoDi(id), d = dist(qui, q), e = U.nome(id);
       if (d < vd) { vd = d; vicino = id; }
-      if (figure[id] && d < 6) { const a = Math.atan2(g.x - q[0], g.y - q[1]); if (Math.abs(figure[id].gruppo.rotation.y + a) > .05) { figure[id].gruppo.rotation.y = -a; C.tocca(); } }
+      if (figure[id] && !lavori[id] && d < 6) { const a = Math.atan2(g.x - q[0], g.y - q[1]); if (Math.abs(figure[id].gruppo.rotation.y + a) > .05) { figure[id].gruppo.rotation.y = -a; C.tocca(); } }
       const s = C.proietta({ C: q, top: C.quota(...q) - 2.9 }); e.hidden = !libero_ || !s.ok || d > 60;
       if (!e.hidden) { const t = (M.offre(id) || M.attende(id) ? '❗ ' : '') + (M.stato.conosciuti.includes(id) ? p.nome : p.ruolo); if (e.textContent !== t) e.textContent = t; const r = document.getElementById('tela').getBoundingClientRect(); e.style.transform = `translate(${s.x * r.width}px,${s.y * r.height}px) translate(-50%,-100%)`; } }
     A.allestisci([M.seguita() && M.seguita().missione, ...M.attive()].map(m => { const p = m && M.passoDi(m), a = p && p.attivita; return a && (a.tipo === 'raccogli' || a.tipo === 'seguire' ? a : a.oggetto && p.meta.luogo && Object.assign({ qui: p.meta.luogo, evita: M.presenti().map(([id]) => postoDi(id)) }, a)); }).find(Boolean));
@@ -419,7 +448,7 @@ function avvia(C, ui) {
   }, true);
   addEventListener('pagehide', salva);
 
-  window.partita = { principale, parla, postoDi, aspettoDi, risolvi: vinta => { const m = M.seguita(); eventi(M.risolta(m.missione.id, vinta)); salva(); }, supera: nome => { eventi(M.superata(nome)); salva(); }, attivita: A, comincia: () => { const o = attivitaQui([C.giocatore.x, C.giocatore.y]); if (o) comincia(o); return !!o; }, get motore() { return M; }, dove };
+  window.partita = { principale, parla, postoDi, lavori, aspettoDi, risolvi: vinta => { const m = M.seguita(); eventi(M.risolta(m.missione.id, vinta)); salva(); }, supera: nome => { eventi(M.superata(nome)); salva(); }, attivita: A, comincia: () => { const o = attivitaQui([C.giocatore.x, C.giocatore.y]); if (o) comincia(o); return !!o; }, get motore() { return M; }, dove };
   requestAnimationFrame(ciclo); if (!/^#(assedio$|rivolta)/.test(location.hash)) principale(); document.getElementById('carica').remove();
 }
 pronto();

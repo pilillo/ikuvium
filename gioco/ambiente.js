@@ -217,6 +217,7 @@ function festa(t) {
 function diFesta(che, forza = 1, quota = 0) { avvia(); if (!AC) return; folla = forza; salita = quota; if (che !== scena) cambiaScena(che, AC.currentTime + .05); }
 function battito() {
   const C = window.citta, t = AC.currentTime, assedio = document.body.classList.contains('in-assedio');
+  if (window.ambiente.zitta) { musica.gain.setTargetAtTime(0, t, .15); rumori.gain.setTargetAtTime(0, t, .15); prossima = t + .2; sentiti = []; return; } /* una prova con la sua pagina e i suoi suoni (scalata.js) */
   if (scena) { musica.gain.setTargetAtTime(0, t, .3); rumori.gain.setTargetAtTime(acceso ? 1 : 0, t, .3); festa(t); prossima = t + .2; sentiti = []; return; }
   rumori.gain.setTargetAtTime(1, t, .3);
   const f = tensione(); if ((f !== null) !== (lotta !== null)) { battuta = passo = 0; prossima = t + .15; } lotta = f;

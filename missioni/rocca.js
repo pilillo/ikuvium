@@ -2,14 +2,14 @@
    le fonti divergono sulla cronologia 1380-84. Cantiano non è ancora modellata: la guarnigione si racconta. Personaggi di fantasia [I]. */
 (function () {
 'use strict';
-const antonio = { nome: 'Antonio di Agnolo', eta: 32, mestiere: 'contadino', aspetto: { tunica: '#6a6048', cappuccio: '#4a4a32', calze: '#453b2c', capelli: '#1e160e', barba: .9, testa: 'cappuccio', scala: .99, corporatura: 1.06 } };
+const antonio = { nome: 'Antonio di Agnolo', eta: 10, mestiere: 'figlio di contadini', aspetto: { tunica: '#7a6a48', cappuccio: '#4a4a32', calze: '#5a4c38', capelli: '#2a1e12', barba: 0, testa: 'cuffia', scala: .74, corporatura: 1 } };
 const uomo = (eta, barba) => ({ eta, aspetto: { tunica: '#5a5f52', cappuccio: '#6d2a1f', calze: '#3f382c', capelli: '#3a2a18', barba, testa: 'capo', scala: 1.01, corporatura: 1.08 } });
 const d = (inizi, nodi) => ({ inizi: inizi.map(([passo, nodo]) => ({ se: { passo }, nodo })), nodi });
 const casa = { anni: [1376, 1384] };
 const aprile = { salto: { anno: 1380, testo: 'Quattro inverni di guarnigione. È aprile, il vescovo è a Rimini, e in città nessuno abbassa più la voce.', protagonista: uomo(28, 1) } };
 /* che cosa si trova dopo il 2 maggio: la città è tornata al vescovo comunque [D] */
 const dopo = testo => [{ passo: 'padrone' }, { salto: { anno: 1381, titolo: 'Un anno dopo', testo: 'Il governo del popolo è durato dieci giorni. ' + testo + ' È passato un anno.', protagonista: uomo(29, 1) } }];
-const fine = [{ fine: true }, { salto: { anno: 1444, testo: 'La città è dei Montefeltro da sessant’anni. Antonio, nipote di Baldo, ara un campo sotto le pietre del teatro antico.', protagonista: antonio, luogo: 'solco', scarto: [0, -8], avviso: 'L’aratro si è fermato' } }];
+const fine = [{ fine: true }, { salto: { anno: 1422, testo: 'La città è dei Montefeltro da quasi quarant’anni. Agnolo, figlio di Baldo, porta il grano fino al castello di Petroia. Quest’anno sul carro c’è anche Antonio, che ha dieci anni.', protagonista: antonio, luogo: 'carro_1422', scarto: [4, 9], avviso: 'Al castello c’è agitazione' } }];
 Gioco.missione({
   id: 'rocca', titolo: 'La rocca sulla Flaminia', tipo: 'principale', avvio: 'auto', anni: [1376, 1384], richiede: { conclusa: ['peste'] },
   luoghi: { paglioni: { nome: 'il campo dei paglioni', mon: 'teatro', scarto: [-45, 35] }, portac: { nome: 'Porta Castello', mon: 'p_castello' }, solco: { nome: 'il campo presso il teatro', mon: 'teatro', scarto: [-48, -8] }, sassaia: { nome: 'la sassaia', mon: 'sfrancesco', scarto: [-26, 8] }, carri: { nome: 'il carro della rocca', mon: 'sfrancesco', scarto: [22, -20] }, posta: { nome: 'la via del forno', mon: 'piazza', scarto: [30, -24] } },

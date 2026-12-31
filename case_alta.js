@@ -94,6 +94,6 @@ window.creaCaseAlta = function ({ T3, S, ZERO, terra, ridisegna }) {
     intorno = vani.filter(v => v.k === 'orlo' && Math.abs(v.p[0] - x) < raggio + 30 && Math.abs(v.p[1] - y) < raggio + 30);
     if (raggio > 0 && Math.abs(x) < 1e5) for (const v of vani) { const dx = v.p[0] - x, dy = v.p[1] - y; if (dx * dx + dy * dy > raggio * raggio) continue;
       if (v.k === 'orlo') { if (v.G) gronda(v); cantonali(v); marcapiani(v); } else imposte(v); }
-    for (const I of [cassa, coppo]) { I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; } }
+    for (const I of [cassa, coppo]) { window.Fluidita.soloUsate(I); I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; } }
   return { materiale, vicino, kit: m => sporca(m, .22), get quanti() { return [cassa.count, coppo.count, costo | 0]; } };
 };

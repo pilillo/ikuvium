@@ -7,9 +7,9 @@
 let letto = null;
 function copia(T3, scena) {
   const nuova = scena.clone(true), da = [], a = []; scena.traverse(o => da.push(o)); nuova.traverse(o => a.push(o));
-  const di = new Map(da.map((o, i) => [o, a[i]])), materie = new Map();
+  const uno = window.Fluidita.scheletri(T3), di = new Map(da.map((o, i) => [o, a[i]])), materie = new Map();
   a.forEach((o, i) => { if (!o.isMesh) return; if (!materie.has(o.material)) materie.set(o.material, o.material.clone()); o.material = materie.get(o.material);
-    if (o.isSkinnedMesh) o.bind(new T3.Skeleton(da[i].skeleton.bones.map(b => di.get(b)), da[i].skeleton.boneInverses), da[i].bindMatrix); });
+    if (o.isSkinnedMesh) o.bind(uno(da[i].skeleton.bones.map(b => di.get(b)), da[i].skeleton.boneInverses), da[i].bindMatrix); });
   return nuova;
 }
 window.creaFiguraAlta = function (T3) {
@@ -33,27 +33,39 @@ function prepara({ g }) {
   const radice = new T3.Group(); radice.add(g.scene); g.scene.updateMatrixWorld(true);
   const ossa = {}, pezzi = {}, materie = {};
   g.scene.traverse(o => { if (o.isBone) { const w = o.getWorldQuaternion(new T3.Quaternion()); ossa[o.name] = { o, w, i: w.clone().invert(), q: o.quaternion.clone(), p: o.position.clone() }; } if (o.isMesh) materie[o.material.name] = o.material; });
-  for (const n of ['corpo', 'orlo', 'gonna', 'capelli', 'barba', 'cuffia', 'velo', 'tonsura', 'cappuccio', 'mantellina', 'grembiule', 'borsa', 'ceraiolo', 'capodieci', 'aperta_s', 'aperta_d', 'pugno_d', 'presa_s', 'presa_d']) pezzi[n] = g.scene.getObjectByName(n);
+  for (const n of ['corpo', 'orlo', 'gonna', 'velo', 'mantellina', 'grembiule', 'borsa', 'ceraiolo', 'capodieci', 'aperta_s', 'aperta_d', 'pugno_d', 'presa_s', 'presa_d']) pezzi[n] = g.scene.getObjectByName(n);
+  /* la testa è quella degli abitanti (testa_alta.py), un poco più grande e più avanti per queste spalle: lo dice il legame con le ossa, le forme restano com'erano */
+  const teste = {}; for (const chi of ['uomo', 'donna']) { const m = g.scene.getObjectByName('volto_' + chi); if (!m) continue; m.bindMatrix.makeScale(1.05, 1.05, 1.05).setPosition(0, 1.49 * -.05, -.010); teste[chi] = { m, intera: m.geometry }; m.visible = false; }
   for (const n of ['ferro', 'acciaio', 'maglia']) if (materie[n]) materie[n].metalness = .35; // senza mappa d'ambiente il metallo pieno viene nero
   for (const n of ['camaglio', 'gambesone', 'usbergo', 'cervelliera', 'ferro', 'elmo']) pezzi[n] = g.scene.getObjectByName(n);
   // armi e scudi: rigidi, appesi al loro osso
   for (const n of ['lancia', 'forcone', 'roncola', 'pietra', 'balestra', 'faretra', 'pugnale', 'spada', 'mandorla', 'triangolare', 'tondo']) { const o = g.scene.getObjectByName(n); if (!o) continue; const b = ossa[o.userData.osso]; b.o.attach(o); pezzi[n] = o; o.userData.b = b; }
   const calze = materie.calze && { map: materie.calze.map, normalMap: materie.calze.normalMap };
-  return { radice, ossa, pezzi, materie, calze };
+  return { radice, ossa, pezzi, materie, calze, teste };
 }
 const ruota = (n, x, y = 0, z = 0, ordine = 'XYZ') => { const b = uomo.ossa[n]; D.setFromEuler(E.set(x, y, z, ordine)); b.o.quaternion.copy(b.q).multiply(Q.copy(b.i).multiply(D).multiply(b.w)); };
 const riccoCavallo = a => !a.mulo && !a.gualdrappa && (a.manto || '#5a3620') === '#5a3620';
 
+/* viso, capelli, barba e copricapo secondo l'aspetto; i lineamenti li sceglie il nome della veste, sempre gli stessi per la stessa persona */
+const lineare = h => { const c = new T3.Color(h).convertSRGBToLinear(); return [c.r, c.g, c.b]; };
+function vestiTesta(a) {
+  const chi = a.testa === 'velo' ? 'donna' : 'uomo', q = uomo.teste[chi]; if (!q || !window.Visi) return null;
+  const n = api.viso ?? window.Visi.da([a.tunica, a.cappuccio, a.capelli, a.barba, a.scala].join(), chi), v = window.Visi.tratti(chi, n), pelo = lineare(a.capelli), chiaro = Math.max(...pelo), grigio = chiaro > .10 && Math.min(...pelo) > chiaro * .6;
+  const CORTI = 9, LUNGHI = 10, chioma = v.capo.includes(LUNGHI) ? LUNGHI : CORTI, chiuso = a.testa === 'elmo' || a.busto === 'usbergo';
+  const capo = { cuffia: [8], cappuccio: [12], velo: [13], tonsura: [CORTI], capo: [chioma] }[a.testa] || (chiuso ? [] : [CORTI]);
+  const b = a.barba, barba = chi === 'donna' || !b ? 'no' : b <= .3 ? 'ombra' : b <= .5 ? (v.barba === 'pizzo' ? 'pizzo' : 'baffi') : b <= .9 ? 'corta' : b <= 1.2 ? 'piena' : 'lunga';
+  const cambia = { capo, barba, pelo, panno: a.testa === 'velo' ? lineare('#c4b598').map(x => x * 1.3) : lineare(a.cappuccio).map(x => x * 1.3), calvo: a.testa === 'tonsura' ? 3 : a.testa === 'capo' && grigio ? v.calvo : 0, eta: grigio ? .9 : n ? Math.min(v.eta, .45) : .2 };
+  for (const k in uomo.teste) uomo.teste[k].m.visible = k === chi; q.m.geometry = window.Visi.volto(T3, q.intera, chi, n, cambia); return v;
+}
 function vestiRicco() {
   if (!uomo) return; const a = { tunica: '#6d2a1f', cappuccio: '#3d4632', calze: '#3f382c', capelli: '#2b1c10', barba: 1, scala: 1, corporatura: 1, veste: 'corta', testa: 'cuffia', grembiule: null, busto: null, imbottita: '#8d7b55', scudo: null, stemma: null, armi: [], ...aspetto };
   const tinta = (n, c, k = 1.6) => { const m = uomo.materie[n]; if (m && c) m.color.set(c).convertSRGBToLinear().multiplyScalar(k); };
-  tinta('tunica', a.tunica); tinta('orlo', a.tunica, .75); tinta('cappuccio', a.cappuccio); tinta('calze', a.calze); tinta('capelli', a.capelli); tinta('telo', a.grembiule, 1.35);
-  tinta('pelle', '#b07a5e', 1.35); tinta('cuoio', '#3a2617'); tinta('lino', '#b5a684', 1.35); tinta('velo', '#c4b598', 1.35); tinta('ferro', '#8c877d', 1.2);
+  tinta('tunica', a.tunica); tinta('orlo', a.tunica, .75); tinta('cappuccio', a.cappuccio); tinta('calze', a.calze); tinta('telo', a.grembiule, 1.35);
+  const tratti = vestiTesta(a), pelle = uomo.materie.pelle; tinta('pelle', '#b07a5e', 1.28); if (tratti && pelle) pelle.color.multiply(new T3.Color(...tratti.pelle)); tinta('cuoio', '#3a2617'); tinta('lino', '#b5a684', 1.35); tinta('velo', '#c4b598', 1.35); tinta('ferro', '#8c877d', 1.2);
   tinta('maglia', '#8a8880', 1.7); tinta('acciaio', '#a5a29a', 1.3); tinta('imbottita', a.imbottita); tinta('legno', '#6b4a2c'); tinta('campo', a.stemma || a.tunica); tinta('sasso', '#8a847a'); tinta('rosso', '#b01c1a');
-  const p = uomo.pezzi; p.barba.visible = a.barba > 0; p.cuffia.visible = a.testa === 'cuffia'; p.velo.visible = a.testa === 'velo'; p.cappuccio.visible = a.testa === 'cappuccio'; p.tonsura.visible = a.testa === 'tonsura'; p.mantellina.visible = !a.busto && !a.ceraiolo; if (p.ceraiolo) { p.ceraiolo.visible = !!a.ceraiolo; p.borsa.visible = !a.ceraiolo; } if (p.capodieci) p.capodieci.visible = !!a.capodieci;
+  const p = uomo.pezzi; p.velo.visible = a.testa === 'velo'; p.mantellina.visible = !a.busto && !a.ceraiolo; if (p.ceraiolo) { p.ceraiolo.visible = !!a.ceraiolo; p.borsa.visible = !a.ceraiolo; } if (p.capodieci) p.capodieci.visible = !!a.capodieci;
   /* mani: { d: 'pugno' | 'presa', s: 'presa' }, se no aperte: il pugno stringe una candela, la presa una stanga */
   const mani = a.mani || {}; for (const l of ['s', 'd']) for (const n of ['aperta', 'pugno', 'presa']) { const o = p[n + '_' + l]; if (o) o.visible = (mani[l] || 'aperta') === n; }
-  p.capelli.visible = a.testa === 'cuffia' || a.testa === 'capo' || (a.testa === 'cervelliera' || a.testa === 'ferro') && a.busto !== 'usbergo';
   const elmato = ['cervelliera', 'ferro', 'elmo'].includes(a.testa);
   uomo.indosso = new Set([elmato && a.testa, elmato && a.busto === 'usbergo' && 'camaglio', a.busto, a.scudo, ...a.armi].filter(n => n && p[n]));
   for (const n of ['camaglio', 'gambesone', 'usbergo', 'cervelliera', 'ferro', 'elmo', 'lancia', 'forcone', 'roncola', 'pietra', 'balestra', 'faretra', 'pugnale', 'spada', 'mandorla', 'triangolare', 'tondo']) if (p[n]) p[n].visible = uomo.indosso.has(n);

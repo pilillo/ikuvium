@@ -10,7 +10,7 @@ Gioco.missione({
     ponte_strada: { nome: 'il guado sulla via', punto: [1281, -3131], esatto: true },
     torre_strada: { nome: 'la torre di segnale', punto: [2202, -9037], esatto: true },
     pieve_c: { nome: 'la piazzetta della pieve', punto: [9, -45] },
-    porta_petroia: { nome: 'davanti al castello di Petroia', punto: [-915, -13318], esatto: true }
+    porta_petroia: { nome: 'davanti al castello di Petroia', punto: [-946.5, -13271], esatto: true }
   },
   persone: {
     rinaldo: { nome: 'il capitano Rinaldo', ruolo: 'capitano del Comune', luogo: 'capitanato', se: { anni: [1257, 1258] }, aspetto: { tunica: '#5a2a26', cappuccio: '#2f2a26', calze: '#3a3228', capelli: '#3a2c1c', barba: 1.1, testa: 'cuffia', corporatura: 1.1 },

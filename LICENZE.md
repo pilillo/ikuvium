@@ -4,7 +4,7 @@
 |---|---|---|
 | Codice (`*.js`, `*.html`, `*.css`), salvo quanto sotto | MIT | [MIT-ikuvium.txt](licenze/MIT-ikuvium.txt) |
 | Modelli 3D (`modelli/`), testi, missioni (`missioni/`, `mondo/`, `cronologia.js`), musica e suoni | CC BY-NC-SA 4.0 | [CC-BY-NC-SA-4.0.txt](licenze/CC-BY-NC-SA-4.0.txt) |
-| Dati geografici (`dati.js`, `territorio.js`, `alberi.js`) e coordinate riprese da OpenStreetMap in altri file | ODbL 1.0 | [ODbL-1.0.txt](licenze/ODbL-1.0.txt) |
+| Dati geografici (`dati.js`, `territorio.js`, `alberi.js`, `gioco/scalata_dati.js`) e coordinate riprese da OpenStreetMap in altri file | ODbL 1.0 | [ODbL-1.0.txt](licenze/ODbL-1.0.txt) |
 
 ## Materiale di terzi
 
@@ -20,7 +20,7 @@
 
 Citazione richiesta per il rilievo: Tarquini S., I. Isola, M. Favalli, A. Battistini, G. Dotta (2023). *TINITALY, a digital elevation model of Italy with a 10 meters cell size (Version 1.1)*. Istituto Nazionale di Geofisica e Vulcanologia (INGV). <https://doi.org/10.13127/tinitaly/1.1>.
 
-Titolare della cartografia catastale: Agenzia delle Entrate. I dati catastali e il rilievo dentro `dati.js` e `territorio.js` restano soggetti anche alla CC BY 4.0: chi li riusa deve citarne gli autori. Nessuno degli enti e degli autori citati approva o sostiene il gioco.
+Titolare della cartografia catastale: Agenzia delle Entrate. I dati catastali e il rilievo dentro `dati.js`, `territorio.js` e `gioco/scalata_dati.js` restano soggetti anche alla CC BY 4.0: chi li riusa deve citarne gli autori. Nessuno degli enti e degli autori citati approva o sostiene il gioco.
 
 Le posizioni degli alberi di oggi sono generate a caso negli spazi liberi e nelle aree verdi di OpenStreetMap.
 

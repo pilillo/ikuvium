@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ikuvium · La presa di San Leo</title>
+<style>
+@font-face{font-family:Alegreya;src:local('Alegreya Sans')}
+html,body{margin:0;height:100%;overflow:hidden;font:16px 'Alegreya Sans',system-ui,sans-serif;background:#0b101d;color:#efe8d8}
+canvas{display:block;touch-action:none}
+.r{position:fixed;background:#100e0bc9;border:1px solid #6b5a3a66;border-radius:6px;padding:9px 14px}
+#stato{left:14px;top:14px;max-width:310px}#fare{font-size:17px;font-weight:600}#nota{opacity:.8;font-size:14px;margin-top:2px}
+.barra{height:6px;background:#ffffff22;border-radius:3px;margin-top:8px;overflow:hidden}.barra i{display:block;height:100%;width:100%;background:#cfc08a}
+#aiuto{left:14px;bottom:14px;font-size:14px;line-height:1.55;max-width:310px}b{color:#ffdf9a}
+#occhio{left:50%;transform:translateX(-50%);top:16px;text-align:center;display:none;width:210px;font-size:14px}#occhio i{background:#ff9a4a;width:0}
+#avviso{left:50%;transform:translateX(-50%);bottom:17%;font-size:19px;display:none;max-width:70vw;text-align:center}
+#stati{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;display:none;gap:8px}#stati span{background:#100e0bd9;border:1px solid #6b5a3a88;border-radius:6px;padding:8px 14px;white-space:nowrap}#stati span.si{background:#4a3a20;border-color:#ffdf9a}#stati kbd{font:inherit;font-weight:700;color:#14110d;background:#ffdf9a;border-radius:4px;padding:1px 7px;margin-right:7px}
+#testo{position:fixed;left:0;right:0;bottom:9%;text-align:center;font-size:23px;line-height:1.45;text-shadow:0 2px 10px #000,0 0 3px #000;pointer-events:none}
+#nero{position:fixed;inset:0;background:#05070c;transition:opacity .8s;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:20px}
+#velo{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#05070cb8}#velo div{background:#14110d;border:1px solid #6b5a3a;border-radius:8px;padding:24px 28px;max-width:470px;text-align:center;line-height:1.45}
+button{font:inherit;background:#4a3a20;color:#efe8d8;border:0;border-radius:6px;padding:10px 18px;margin:6px;cursor:pointer}
+</style>
+<div class="r" id="stato" hidden><div id="fare"></div><div id="nota"></div><div class="barra" id="bf"><i id="fiato"></i></div></div>
+<div class="r" id="aiuto" hidden></div><div class="r" id="occhio"><span id="chi"></span><div class="barra"><i id="sosp"></i></div></div><div id="stati"><span id="s-chino"></span><span id="s-luce"></span><span id="s-sassi"></span></div><div class="r" id="avviso"></div><div id="testo"></div>
+<div id="nero">San Leo…</div><div id="velo"><div></div></div>
+<script src="qualita.js?v=1aebd200"></script><script src="three.min.js?v=ac4679b1"></script><script src="fluidita.js?v=3c85ad6f"></script><script src="GLTFLoader.js?v=6e15a0d6"></script><script src="visi.js?v=f6198c43"></script><script src="figura.js?v=24bcacc1"></script><script src="figura_alta.js?v=3b788707"></script>
+<script src="gioco/schiera.js?v=4cc85eed"></script><script src="gioco/scalata_dati.js?v=1acba587"></script><script src="gioco/scalata_campo.js?v=1f7cf563"></script><script src="gioco/scalata_vista.js?v=e86139fd"></script><script src="gioco/scalata_corpo.js?v=1374b225"></script><script src="gioco/suoni.js?v=216375b9"></script><script src="gioco/scalata_suoni.js?v=2cb2dc7c"></script>
+<script>
+(async () => {
+const q = new URLSearchParams(location.search), GIOCO = parent !== window && q.get('gioco'), manda = m => parent.postMessage({ prova: 'sanleo', ...m }, '*'); window.esci = esito => manda({ esito }); /* dentro il gioco: scalata.js */
+const T3 = THREE, K = ScalataCampo, $ = id => document.getElementById(id), lim = (v, a, b) => Math.max(a, Math.min(b, v)), V3 = (x, y, z) => new T3.Vector3(x, y, z);
+const R = new T3.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: false });
+R.setPixelRatio(Math.min(devicePixelRatio || 1, QUALITA.p.pixel || 2)); R.outputEncoding = T3.sRGBEncoding; R.toneMapping = T3.ACESFilmicToneMapping; R.toneMappingExposure = 2.1; R.shadowMap.enabled = true; R.shadowMap.type = T3.PCFSoftShadowMap; document.body.prepend(R.domElement);
+const cam = new T3.PerspectiveCamera(50, 1, .25, 30000), misura = () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', misura); misura();
+const C = K.crea(), SU = ScalataSuoni(C); let via = ['fase', 'intro', 'subito'].some(k => q.has(k));
+/* il primo gesto accende i suoni (prima il browser non li permette) e fa partire l'apertura */
+const comincia = e => { SU.sblocca(); if (!via && window.pronta) { via = true; $('nero').style.opacity = 0; e.stopImmediatePropagation(); } }; addEventListener('keydown', comincia, true); addEventListener('pointerdown', comincia, true);
+const S = await ScalataVista(T3, R, C);
+
+/* chi sale: scuro, senza armi lunghe, un rotolo di corda a tracolla */
+const fig = creaFiguraAlta(T3); fig.sempreAlta = true; const ABITO = { tunica: '#4b3a2c', cappuccio: '#2f3328', calze: '#4a4438', capelli: '#2a2018', barba: .9, testa: 'cappuccio', scala: 1, armi: ['pugnale'] }; let mani = '';
+const vesti = m => { if (m !== mani) { mani = m; fig.vesti({ ...ABITO, mani: m ? { s: 'presa', d: 'presa' } : {} }); } }; vesti('presa'); fig.gruppo.visible = true; S.scena.add(fig.gruppo); fig.gruppo.traverse(o => { if (o.geometry && o.geometry.type === 'CircleGeometry') o.material.opacity = 0; }); /* l'ombra vera c'è già */
+fig.pronta = () => { const M = new T3.MeshStandardMaterial({ color: new T3.Color('#a08a5e').convertSRGBToLinear(), roughness: 1 }), g = new T3.Group(); for (let i = 0; i < 5; i++) { const o = new T3.Mesh(new T3.TorusGeometry(.27, .014, 6, 34), M); o.castShadow = true; o.scale.set(.6, .84, 1); o.rotation.order = 'ZYX'; o.rotation.set(0, Math.PI / 2 + (i - 2) * .05, .72); o.position.set((i - 2) * .012, (i % 2) * .012, 0); g.add(o); } fig.appendi('petto', [0, .06, .01], g); ombre(fig.gruppo); };
+const ombre = g => g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+const corpo = ScalataCorpo(T3, fig, C);
+
+/* un filo di chiaro su chi si guida, perché al buio non sparisca */
+const chiaro = new T3.PointLight(new T3.Color('#8fa8d8').convertSRGBToLinear(), .55, 6, 1.4); S.scena.add(chiaro);
+/* guardie e rinforzi */
+const Sch = await creaSchiera(T3), uomini = C.guardie.map(() => { const p = Sch.nuovo({ tipo: 'fante', veste: '#6d2c22', scudo: '#b9a070' }); S.scena.add(p.gruppo); ombre(p.gruppo); return p; });
+const segno = t => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.font = 'bold 56px sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#000'; g.strokeText(t, 32, 52); g.fillStyle = t === '!' ? '#ff6a3a' : '#ffd67a'; g.fillText(t, 32, 52); return new T3.CanvasTexture(c); }, SEG = { '?': segno('?'), '!': segno('!') };
+const cenni = uomini.map(() => { const s = new T3.Sprite(new T3.SpriteMaterial({ map: SEG['?'], depthTest: false, fog: false, toneMapped: false })); s.scale.setScalar(.55); s.visible = false; s.renderOrder = 9; S.scena.add(s); return s; });
+const fissi = [[-33.4, 55.6 - .9, 33.6 + 4.5, Math.PI], [-26.2, 53.6, -40, Math.PI * .9]].map(() => null);
+const rinforzi = []; for (let i = 0; i < 8; i++) { const p = Sch.nuovo({ tipo: i % 3 === 1 ? 'balestriere' : i % 3 === 2 ? 'popolano' : 'fante', veste: '#2f4668', scudo: '#c9b45a' }); S.scena.add(p.gruppo); ombre(p.gruppo); p.gruppo.visible = false; rinforzi.push({ p, x: -45 - i * 1.7, z: 44.2 + (i % 2 ? .7 : -.7), v: 0 }); }
+
+/* comandi */
+const giu = {}, sguardo = { a: 0, b: 0 }; let pausa = false, usa = false, primo = false, trascina = false, intro = 0, apre = 0, finito = 0, avvisoFino = 0, mira = null, topo = null, ferma = false;
+const T = { KeyW: 'su', ArrowUp: 'su', KeyS: 'giu', ArrowDown: 'giu', KeyA: 'sx', KeyD: 'dx', ArrowLeft: 'gs', ArrowRight: 'gd' };
+/* la pausa: Esc, o quando si lascia il mouse */
+const metti = si => { if (finito || intro < 1 && si && !via) return; pausa = si; mirando = null; usa = false; for (const k in giu) giu[k] = 0; $('velo').style.display = si ? 'flex' : 'none'; if (si) { $('velo').firstElementChild.innerHTML = `<h2>Pausa</h2><p>${AIUTO[C.fase] || ''}</p><button data-v="riprendi">Riprendi</button><button data-v="capo">Ricomincia</button>${GIOCO === 'storia' ? '<button data-v="male">Vai avanti nella storia</button>' : ''}${GIOCO ? '<button data-v="menu">Torna al menu</button>' : ''}`; document.exitPointerLock && document.exitPointerLock(); } };
+$('velo').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (v === 'riprendi') metti(false); if (v === 'capo') location.reload(); if (v === 'male') esci('male'); if (v === 'bene') esci('bene'); if (v === 'menu') esci(null); });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !pausa && (C.fase === 'spalto' || C.fase === 'corte')) metti(true); });
+addEventListener('keydown', e => { if (e.code === 'Tab') return; if (e.code === 'Escape' && !e.repeat && !mirando) { metti(!pausa); return; } if (pausa || finito > 5.5) return; if (intro < 1) { if (!e.repeat) intro = Math.max(intro, .999); return; } if (T[e.code]) { giu[T[e.code]] = 1; e.preventDefault(); } if (/^Shift/.test(e.code)) giu.corre = 1; if (e.repeat) return; if (e.code === 'KeyC' && !mirando) C.io.basso = !C.io.basso; if (e.code === 'KeyE') { usa = primo = true; } if (e.code === 'KeyQ') prendiMira(); if (e.code === 'KeyC' || e.code === 'Escape') mirando = null; if (e.code === 'KeyG') giu.alto = 1; if (e.code === 'KeyR' && !GIOCO) location.reload(); if (e.code === 'KeyM') avvisa(SU.commuta() ? 'Suoni accesi' : 'Suoni spenti', 1.2); });
+addEventListener('keyup', e => { if (T[e.code]) giu[T[e.code]] = 0; if (/^Shift/.test(e.code)) giu.corre = 0; if (e.code === 'KeyE') usa = false; if (e.code === 'KeyQ') tira(); if (e.code === 'KeyG') giu.alto = 0; });
+/* il sasso: si tiene premuto Q (o il tasto del mouse) per dargli forza, si guarda dove cade, si lascia */
+let mirando = null; const prendiMira = () => { if (C.fase !== 'corte' || intro < 1 || C.sasso) return; if (C.sassi < 1) return avvisa('Non hai più sassi.', 1.6); mirando = { f: .12 }; };
+const tira = () => { if (!mirando) return; C.versoMira = sguardo.a; const n = C.mira(mirando.f).sentono.length; if (C.lancia(mirando.f)) { corpo.lancia(); SU.evento('lancio'); if (!n) avvisa('Troppo lontano da loro: nessuno l’ha sentito.', 2); } C.versoMira = null; mirando = null; };
+addEventListener('contextmenu', e => { e.preventDefault(); mirando = null; });
+addEventListener('blur', () => { mirando = null; for (const k in giu) giu[k] = 0; usa = false; });
+R.domElement.addEventListener('pointerdown', e => { if (e.button) return; if (document.pointerLockElement && C.fase === 'corte') { prendiMira(); return; } if (intro < 1) { intro = .999; return; } trascina = true; topo = { x: e.clientX, y: e.clientY, m: 0 }; if (!C.pareti[C.fase] && R.domElement.requestPointerLock) { const p = R.domElement.requestPointerLock(); p && p.catch && p.catch(() => {}); } });
+addEventListener('pointerup', e => { if (e.button) return; if (mirando && document.pointerLockElement) tira(); if (topo && topo.m < 6 && C.pareti[C.fase]) { const w = C.pareti[C.fase], P = V3(); let m = null, d = 60; for (const a of C.raggiungibili()) { P.set(...w.mondo(a.u, a.v, w.sporge(a.u, a.v) + .2)).project(cam); const k = Math.hypot((P.x + 1) / 2 * innerWidth - e.clientX, (1 - P.y) / 2 * innerHeight - e.clientY); if (k < d) { d = k; m = a; } } if (m) C.muovi(m); } trascina = false; topo = null; });
+addEventListener('pointermove', e => { if (topo) topo.m += Math.abs(e.movementX) + Math.abs(e.movementY); if (trascina || document.pointerLockElement) { sguardo.a += e.movementX * .0032; sguardo.b = lim(sguardo.b + e.movementY * .0026, -.7, .75); } });
+
+const avvisa = (t, s = 3) => { $('avviso').innerHTML = t; $('avviso').style.display = 'block'; avvisoFino = performance.now() + s * 1000; };
+const DIRE = { sosta: ['Una cengia. Qui riprendi fiato, e da qui riparti se cadi.', 2.6], marcia: ['La roccia è marcia: si muove. Via di lì!', 1.6], sbriciola: ['La presa si sbriciola: resti appeso a una mano.', 2.4], caduta: ['Le braccia cedono. La corda ti ferma alla cengia.', 3], ciglio: ['Sei sul ciglio. Quando la guardia si affaccia, a terra vedi fin dove guarda. Ai piedi del muro non arriva.', 6], liscio: ['Qui il muro è sano e liscio. Cerca dove è rovinato.', 2.6], corte: ['Sei dentro. A terra vedi fin dove arriva lo sguardo delle guardie: nell’ombra, e chinato, molto meno. La porta è a ovest, oltre il braciere.', 8], scoperto: ['«Chi va là?» Ti hanno visto: si ricomincia da qui.', 3.4], aperta: ['La sbarra è tolta. Dentro!', 3] };
+const FARE = { rupe: ['Sali la rupe', () => `Al ciglio mancano ${Math.max(0, Math.ceil(30 - C.posa().v))} m`], spalto: ['Trova dove la cinta si può salire', () => C.vicino() === 'breccia' ? 'Qui i conci sono smossi: <b>E</b> per salire' : C.vicino() === 'liscio' ? '<b>E</b> tasta il muro' : 'Quando la guardia si affaccia, sta’ fuori dal suo ventaglio'], muro: ['Sali dalla breccia', () => { const g = C.guardie[0], d = Math.hypot(g.x - C.io.x, g.z - C.io.z); return d < 6.5 ? '<b>La guardia è qui sopra:</b> non sporgerti' : d < 9 && (g.dir > 0) === (g.x < C.io.x) ? 'La guardia si avvicina' : 'La guardia è lontana: ora!'; }], corte: ['Apri la porta ai rinforzi', () => C.vicino() === 'porta' ? 'Tieni <b>E</b> per togliere la sbarra' : mirando ? 'Tieni per dare forza, lascia per lanciare · <b>C</b> annulla' : 'Resta fuori dai ventagli disegnati a terra'], fine: ['San Leo è presa', () => ''] };
+const AIUTO = { rupe: 'Tieni <b>W A S D</b> per salire, o <b>clic</b> su una presa<br>Segno arancione: presa marcia, regge un attimo<br><b>G</b> guarda in alto · trascina per girare la vista · <b>M</b> suoni', spalto: '<b>W A S D</b> cammina · <b>C</b> chinati / alzati · <b>Maiusc</b> corri (fa rumore)<br><b>mouse</b> guarda (clic per agganciarlo) · <b>E</b> usa · <b>M</b> suoni' }; AIUTO.muro = AIUTO.rupe; AIUTO.corte = AIUTO.spalto + '<br>tieni <b>Q</b> (o il mouse) per lanciare un sasso'; AIUTO.fine = '';
+const TESTI = [[0, 'San Leo, 1441. I Malatesta tengono la rocca.<br>Da questa parte c’è solo la rupe, e nessuno la guarda.'], [.36, 'Federico da Montefeltro ha diciannove anni.<br>Dalla parte del paese finge un assalto, e tutti guardano là.'], [.7, 'Tu sali dall’altra parte, con una corda.<br>In cima c’è una porta da aprire.']];
+
+/* il volo d'apertura: da sud-ovest, dove si vedono insieme paese, torrioni e mastio */
+const VOLO = new T3.CatmullRomCurve3([V3(-330, 42, 215), V3(-262, 34, 236), V3(-150, 22, 235), V3(-30, 12, 168), V3(15, 14, 97)]), GUARDA = new T3.CatmullRomCurve3([V3(-95, 32, 0), V3(-75, 34, 5), V3(-40, 26, 20), V3(5, 32, 50), V3(23, 14, 74)]);
+const DURA = 19, occhio = V3(), punto = V3(), vo = V3(), vp = V3(), centro = V3(); let saltaCam = true, camA = 0;
+const solido = (x, y, z) => y < K.altoIn(x, z) + .35 || K.dSolidi(x, z) < .3 && y < 50.6 || y < (C.fase === 'corte' ? K.CORTE_Y : S.quota(x, z)) + .3; let alza = .3;
+if (q.has('fase')) { if (q.get('fase') === 'corte') { sguardo.a = -1.62; sguardo.b = -.08; } if (q.get('fase') === 'spalto') { sguardo.a = -.75; } C.salta(q.get('fase')); intro = 1; }
+if (q.has('v') && C.pareti[C.fase]) { const v = +q.get('v'); C.qui = C.sosta = C.pareti[C.fase].prese.reduce((m, a) => Math.abs(a.v - v) + (a.tipo === 'marcia' ? 9 : 0) < Math.abs(m.v - v) ? a : m); }
+if (q.has('intro')) { intro = +q.get('intro'); ferma = true; }
+window.gioco = { SU, C, S, cam, sguardo, giu, K };
+/* nitidezza che si adatta: se i fotogrammi arrivano tardi si disegnano meno punti, e si torna su quando c'è margine */
+const PIENA = R.getPixelRatio(); let nitida = PIENA, media = 1 / 60, attesa = 0; function regola(s) { if (!s || s > .4) return; media += (s - media) * .04; attesa += s; if (attesa < 1.2) return; let n = nitida; if (media > 1 / 45) n = Math.max(.75, nitida * .85); else if (media < 1 / 57 && attesa > 6) n = Math.min(PIENA, nitida * 1.1); if (Math.abs(n - nitida) > .01) { nitida = n; R.setPixelRatio(n); attesa = 0; } window.nitida = nitida; }
+R.shadowMap.autoUpdate = false; let turno = 0, faseLeggera = '';
+let prima = performance.now(), fasePrima = C.fase;
+R.setAnimationLoop(ora => {
+  const vero = lim((ora - prima) / 1000 || 0, 0, .5), dt = pausa ? 0 : Math.min(vero, .12); prima = ora; regola(vero); const w = C.pareti[C.fase];
+  if (intro < 1) { if (!ferma && via) intro += dt / DURA; if (intro >= 1) { saltaCam = false; $('testo').innerHTML = ''; $('stato').hidden = $('aiuto').hidden = false; } }
+  else { if (!$('testo').hidden) { $('testo').hidden = true; $('stato').hidden = $('aiuto').hidden = false; }
+    const x = (giu.dx || 0) - (giu.sx || 0), y = (giu.su || 0) - (giu.giu || 0);
+    if (w) { mira = x || y ? C.scegli(x, y) : null; if (mira && !C.moto) { C.muovi(mira); } if (giu.gs) sguardo.a -= dt; if (giu.gd) sguardo.a += dt; }
+    else if (C.fase !== 'fine') { if (giu.gs) sguardo.a -= dt * 2; if (giu.gd) sguardo.a += dt * 2; const a = sguardo.a; C.versoMira = null; if (mirando) { mirando.f = Math.min(1, mirando.f + dt / 1.5); C.versoMira = a; C.io.verso = a; C.io.vel = 0; } else if ((x || y) && !(usa && C.vicino() === 'porta')) C.cammina(Math.cos(a) * x + Math.sin(a) * y, Math.sin(a) * x - Math.cos(a) * y, dt, giu.corre); else C.io.vel = 0; }
+    if (usa) { C.usa(dt, primo); primo = false; } else if (C.sbarra < 1) C.sbarra = Math.max(0, C.sbarra - dt * .3);
+    /* se il computer rallenta il tempo del gioco resta giusto: passi brevi, quanti ne servono */
+    for (let r = dt; r > 1e-5; r -= .034) C.passo(Math.min(r, .034)); }
+  const e = C.prendi(); if (e) SU.evento(e); if (e && DIRE[e]) avvisa(...DIRE[e]);
+  if (C.fase !== fasePrima) { if (C.fase === 'spalto') { sguardo.a = -.75; sguardo.b = -.05; } if (C.fase === 'corte') { sguardo.a = -1.62; sguardo.b = -.08; } if (C.pareti[C.fase]) { sguardo.a = sguardo.b = 0; document.exitPointerLock && document.exitPointerLock(); } fasePrima = C.fase; saltaCam = true; usa = false; }
+
+  /* chi sale */
+  const ora_ = C.pareti[C.fase]; vesti(ora_ ? 'presa' : ''); let b = null;
+  if (ora_) { b = corpo.arrampica(dt); centro.copy(fig.gruppo.position).y += .95; } else { corpo.piedi(dt, C.fase === 'spalto' ? S.quota(C.io.x, C.io.z) : K.CORTE_Y, !!mirando); centro.set(C.io.x, fig.gruppo.position.y + 1.35, C.io.z); }
+  if (C.fase === 'rupe') { const v = b.v, P = []; for (let i = 0; i <= 12; i++) { const vv = v - .05 - i * i * .22, uu = b.u + .06 + Math.sin(i * .9) * .05 - b.u * Math.max(0, i - 6) * .1; P.push(V3(...ora_.mondo(uu, vv, i ? ora_.sporge(uu, vv) + .14 + Math.max(0, .25 - i * .1) : ora_.sporge(b.u, v) + .3))); } S.tendi(P); }
+
+  /* guardie */
+  if (C.fase !== 'corte') mirando = null; const punta = mirando ? C.mira(mirando.f) : null;
+  C.guardie.forEach((g, i) => { const y = g.alto ? K.GIRO_Y : K.CORTE_Y; uomini[i].mostra({ x: g.x, y: -g.z, z: y, verso: g.verso, vel: g.vel, stato: g.vel ? 'avanza' : 'fermo', mossa: 0 }, dt); const c = cenni[i]; c.visible = intro >= 1 && C.fase !== 'rupe' && C.fase !== 'fine' && (g.sospetto > .12 || !!g.sente || !!(punta && punta.sentono.includes(g))); if (c.visible) { c.position.set(g.x, y + 2.35, g.z); c.material.map = SEG[g.sospetto > .55 ? '!' : '?']; } if (C.fase === 'fine' && !g.alto) uomini[i].gruppo.visible = finito < 1.2; });
+  if (C.aperta) { finito += dt; apre = Math.min(1, apre + dt * .8); for (const r of rinforzi) { if (finito < 1) continue; r.p.gruppo.visible = true; r.x += 4.3 * dt; r.p.mostra({ x: r.x, y: -(r.x < -14 ? r.z : r.z - (r.x + 14) * .16), z: r.x > -34 ? K.CORTE_Y : K.CORTE_Y + (S.quota(r.x, r.z) - K.CORTE_Y) * lim((-34 - r.x) / 6, 0, 1), verso: Math.PI / 2, vel: 4.3, stato: 'corsa', mossa: 0 }, dt); }
+    if (finito > 5.5 && $('velo').style.display !== 'flex') { $('velo').style.display = 'flex'; $('velo').firstElementChild.innerHTML = `<h2>San Leo è presa</h2><p>${Math.floor(C.tempo / 60)} min ${Math.round(C.tempo % 60)} s · cadute ${C.cadute} · scoperto ${C.scoperto} volte</p><p><small><b>Raccontato da fonti tarde:</b> nel 1441 Federico da Montefeltro prende la rocca facendo scalare la rupe; una fonte ricorda il finto assalto al paese. <b>Inventato:</b> la via, la breccia, le guardie, la porta e chi sale. I torrioni sono di qualche decennio dopo.</small></p>${GIOCO ? `<button data-v="bene">${GIOCO === 'storia' ? 'Continua' : 'Torna al menu'}</button>` : ''}${GIOCO === 'storia' ? '' : '<button data-v="capo">Ancora</button>'}`; document.exitPointerLock && document.exitPointerLock(); } }
+
+  /* camera */
+  if (intro < 1) { const k = intro * intro * (3 - 2 * intro) * .5 + intro * .5; VOLO.getPoint(k, cam.position); cam.position.y = Math.max(cam.position.y, S.quota(cam.position.x, cam.position.z) + 9); GUARDA.getPoint(k, punto); cam.lookAt(punto); vo.copy(cam.position); vp.copy(punto); cam.fov = 38 + 12 * k; cam.updateProjectionMatrix(); $('testo').innerHTML = ferma || !via ? '' : TESTI.reduce((m, t) => intro >= t[0] ? t[1] : m, ''); S.inquadraOmbra(centro.set(-150 + 173 * k, 0, 0), k > .8 ? 170 : 330); }
+  else { if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
+    if (ora_) { const su = giu.alto || q.has('alto') ? 1 : 0, m = C.fase === 'muro'; camA += (su - camA) * Math.min(1, dt * 5); const a = -.42 + sguardo.a * .8, p = (m ? -.42 : -.12) + sguardo.b * .8 - camA * .35, d = m ? 5 : 4.6, ox = Math.sin(a) * Math.cos(p) * d, on = Math.cos(a) * Math.cos(p) * d; occhio.copy(centro).add(V3(ora_.T[0] * ox + ora_.N[0] * on, Math.sin(p) * d + .35, ora_.T[1] * ox + ora_.N[1] * on)); if (m) occhio.y = Math.max(occhio.y, S.quota(occhio.x, occhio.z) + .4); punto.copy(centro); punto.y += (m ? 1.3 : .75) + camA * 9; }
+    else if (C.fase === 'fine') { occhio.set(-19.5, K.CORTE_Y + 2.5, 42.2); punto.set(-33, K.CORTE_Y + 1.3, 44.3); }
+    else { /* se dietro c'è un muro la vista si alza sopra il muro, invece di entrarci */
+      const a = sguardo.a, corte = C.fase === 'corte', D = corte ? 6.6 : 5.2, base = (corte ? .46 : .32) + sguardo.b, corsa = p => { let d = .5; while (d < D && !solido(centro.x - Math.sin(a) * Math.cos(p) * (d + .3), centro.y + Math.sin(p) * (d + .3), centro.z + Math.cos(a) * Math.cos(p) * (d + .3))) d += .2; return d; };
+      let p = base, d = corsa(p); while (d < D - .6 && p < 1.05) { const e = corsa(p + .08); p += .08; d = e; } if (d < 2.5) { p = base; d = corsa(p); } alza += (p - alza) * (saltaCam ? 1 : Math.min(1, dt * 6)); d = corsa(alza);
+      occhio.set(centro.x - Math.sin(a) * Math.cos(alza) * d, centro.y + Math.sin(alza) * d, centro.z + Math.cos(a) * Math.cos(alza) * d); const av = .4 + alza * 1.05; punto.set(centro.x + Math.sin(a) * av, centro.y + .1, centro.z - Math.cos(a) * av);
+      /* mirando si inquadrano insieme chi lancia e il punto di caduta */
+      if (punta) { const h = 5 + punta.d * .42; let b = 4.5; while (b > 0 && K.altoIn(centro.x - Math.sin(a) * b, centro.z + Math.cos(a) * b) + .4 > centro.y + h) b -= .3; occhio.set(centro.x - Math.sin(a) * b, centro.y + h, centro.z + Math.cos(a) * b); punto.set(centro.x + (punta.x - centro.x) * .58, K.CORTE_Y, centro.z + (punta.z - centro.z) * .58); } }
+    const l = saltaCam ? 1 : 1 - Math.exp(-dt * (ora_ ? 4.5 : punta ? 5 : 11)); if (saltaCam) saltaCam = false; vo.lerp(occhio, l); vp.lerp(punto, l); cam.position.copy(vo); cam.lookAt(vp); chiaro.position.lerpVectors(centro, vo, .55); chiaro.position.y += .7; S.inquadraOmbra(centro, ora_ ? 26 : 34); fig.gruppo.visible = !(!ora_ && cam.position.distanceTo(centro) < .9); }
+
+  /* scritte */
+  $('fare').textContent = FARE[C.fase][0]; $('nota').innerHTML = FARE[C.fase][1](); $('bf').style.display = ora_ || C.sbarra ? '' : 'none'; $('fiato').style.width = (ora_ ? C.fiato : C.sbarra * 100) + '%'; $('fiato').style.background = ora_ && C.fiato < 30 ? '#e0694a' : '#cfc08a'; if ($('aiuto').innerHTML.length < 2 || $('aiuto').dataset.f !== C.fase) { $('aiuto').innerHTML = AIUTO[C.fase]; $('aiuto').dataset.f = C.fase; $('aiuto').hidden = !AIUTO[C.fase] || intro < 1; }
+  const aPiedi = intro >= 1 && (C.fase === 'spalto' || C.fase === 'corte'), ch = aPiedi + '' + C.io.basso + C.ombra(C.io.x, C.io.z) + C.sassi + C.fase; if (ch !== $('stati').dataset.k) { $('stati').dataset.k = ch; $('stati').style.display = aPiedi ? 'flex' : 'none'; $('s-chino').innerHTML = '<kbd>C</kbd>' + (C.io.basso ? 'Chinato: ti vedono meno' : 'In piedi'); $('s-chino').className = C.io.basso ? 'si' : ''; const o = C.ombra(C.io.x, C.io.z); $('s-luce').textContent = o ? 'Nell’ombra' : 'In luce'; $('s-luce').className = o ? 'si' : ''; $('s-luce').hidden = $('s-sassi').hidden = C.fase !== 'corte'; $('s-sassi').innerHTML = '<kbd>Q</kbd>Sassi: ' + C.sassi; }
+  const s = C.fase === 'rupe' || C.fase === 'fine' ? 0 : C.vista; $('occhio').style.display = s > .04 ? 'block' : 'none'; $('sosp').style.width = Math.min(100, s * 100) + '%'; $('chi').textContent = s > .55 ? 'Ti sta vedendo!' : 'Una guardia ha notato qualcosa';
+  if (avvisoFino && ora > avvisoFino) { $('avviso').style.display = 'none'; avvisoFino = 0; }
+  S.passo(dt, cam, { mira, apre, punta, attivo: intro >= 1 }); if (intro >= 1 && faseLeggera !== C.fase) { faseLeggera = C.fase; S.alleggerisci(C.fase); turno = 0; } R.shadowMap.needsUpdate = turno++ % 2 === 0; R.render(S.scena, cam); if (!window.pronta) { window.pronta = true; if (GIOCO) manda({ pronta: true }); if (via) { $('nero').style.opacity = 0; $('nero').textContent = ''; } else { $('nero').style.background = '#05070c99'; $('nero').innerHTML = '<div style="text-align:center;line-height:1.6"><span style="font-size:34px">San Leo, 1441</span><br>Premi un tasto o clicca per cominciare<br><small>Con i suoni accesi si sente dove sono le guardie</small></div>'; } }
+  C.fermoSbarra = usa && C.fase === 'corte' && C.vicino() === 'porta'; SU.passo(dt, cam, { attivo: intro >= 1, intro });
+  window.quadri = (window.quadri || 0) + 1;
+});
+})().catch(e => { console.error(e); const n = document.getElementById('nero'); n.textContent = 'La prova non si è aperta: ' + e.message; if (parent !== window) { n.style.pointerEvents = 'auto'; n.insertAdjacentHTML('beforeend', '<button onclick="esci(null)">Torna al menu</button>'); } });
+</script></html>

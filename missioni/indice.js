@@ -9,9 +9,13 @@
   'alfiolo.js',
   'peste.js',
   'rocca.js',
+  'nascita.js',
+  'sanleo.js',
   'bronzo.js',
   'tordino.js',
   'studiolo.js',
   'saluto.js',
-  'taverna.js'
+  'taverna.js',
+  'grano.js',
+  'campi.js'
 ];

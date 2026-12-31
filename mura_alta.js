@@ -92,7 +92,7 @@ window.MuraAlta = function (T3, pezzi, { terra, ZERO }) {
           for (const [a, b, fx, fy] of [[0, 1, -nm[0], -nm[1]], [1, 2, e[0], e[1]], [2, 3, nm[0], nm[1]], [3, 0, -e[0], -e[1]]]) if ((cx - P[a][0]) * fx + (cy - P[a][1]) * fy > -1) faccia(P[a], P[b], fx, fy, hh, hh, hh + 1.2, hh + 1.2, i * 31 + k * 7 + a, tono);
           piatta(qx, qy, hh + 1.21, e[0], e[1], lm * 2 + .06, wm * 2 + .06, i * 131 + k, tono * 1.06); } }
     }
-    mesh.forEach((m, f) => { m.count = n[f]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+    mesh.forEach((m, f) => { m.count = n[f]; window.Fluidita.soloUsate(m); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
   }
   function piatta(x, y, q, ex, ey, lungo, largo, seme, tono) {
     const f = Math.floor(caso(seme, 1) * FORME), i = n[f]; if (i >= MASSIMO) return; n[f]++;

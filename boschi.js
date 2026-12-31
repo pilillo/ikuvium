@@ -11,18 +11,46 @@ const ALTO = { roverella: 2.3, carpino: 2.4, leccio: 2.2, pino: 2.6, cipresso: 2
 const occhio = { value: new T3.Vector3() }, acceso = { value: 0 }; // condivisi da tutti i materiali
 
 /* ---------- passaggio tra i livelli: ogni pixel appartiene a uno solo ---------- */
-function retino(mat, da, a, sfoltisci) { const prima = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { prima && prima.call(mat, sh, r); sh.uniforms.uOcchio = occhio; sh.uniforms.uAcceso = acceso;
+/* neve: 'rami' = la neve è già nel disegno dei rametti, si posa solo sul legno; 'chiome' = le chiome lontane, spoglie dove il blu della tinta è negativo */
+function retino(mat, da, a, sfoltisci, neve) { if (neve) mat.defines = { ...mat.defines, NEVE_RADA: '' }; const prima = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { prima && prima.call(mat, sh, r); sh.uniforms.uOcchio = occhio; sh.uniforms.uAcceso = acceso;
     sh.vertexShader = 'uniform vec3 uOcchio; varying float vLontano; varying float vDavanti;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vDavanti = -mvPosition.z;\n#ifdef USE_INSTANCING\n vLontano = distance((modelMatrix * instanceMatrix * vec4(0.,0.,0.,1.)).xyz, uOcchio);\n#else\n vLontano = 1e9;\n#endif');
     const h = 'float h = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));';
     const taglio = [sfoltisci ? 'if (vDavanti < 2.2 + 2.3 * h) discard;' : '', da ? `if (h >= clamp((vLontano - ${(da - 6).toFixed(1)}) / 12., 0., 1.)) discard;` : '', a ? `if (h < clamp((vLontano - ${(a - 6).toFixed(1)}) / 12., 0., 1.)) discard;` : ''].join(' ');
-    sh.fragmentShader = 'uniform float uAcceso; varying float vLontano; varying float vDavanti;\n' + sh.fragmentShader.replace('void main() {', `void main() {\n if (uAcceso > .5) { ${h} ${taglio} }`).replace(/gl_FrontFacing/g, 'true'); };
-  mat.customProgramCacheKey = () => 'bosco' + da + ':' + a + ':' + !!sfoltisci; return mat; }
+    sh.fragmentShader = 'uniform float uAcceso; varying float vLontano; varying float vDavanti;\n' + sh.fragmentShader.replace('void main() {', `void main() {\n if (uAcceso > .5) { ${h} ${taglio} }`).replace(/gl_FrontFacing/g, 'true');
+    if (neve) sh.fragmentShader = 'float neveRada = 1.;\n' + sh.fragmentShader.replace('#include <color_fragment>', neve === 'rami' ? '#include <color_fragment>\n neveRada = step(.5, vUv.y);' : '#include <color_fragment>\n#ifdef USE_COLOR\n if (vColor.b < 0.) { if (fract(52.9829189 * fract(dot(gl_FragCoord.xy + 17., vec2(.06711056, .00583715)))) > .62) discard; diffuseColor.rgb = abs(diffuseColor.rgb); neveRada = .3; }\n#endif'); };
+  mat.customProgramCacheKey = () => 'bosco' + da + ':' + a + ':' + !!sfoltisci + (neve || ''); return mat; }
 const fondo = (map, taglio, da, a) => retino(new T3.MeshDepthMaterial({ depthPacking: T3.RGBADepthPacking, map, alphaTest: taglio, side: T3.DoubleSide }), da, a);
 
 /* le chiome di prima spariscono dove c'è un albero vero (e con loro la loro ombra) */
-const chioma = TER.chiomaMat(); retino(chioma, D2, 0); const ombraChioma = fondo(null, 0, D2, 0);
+const chioma = TER.chiomaMat(); retino(chioma, D2, 0, false, 'chiome'); const ombraChioma = fondo(null, 0, D2, 0);
 const coperte = new Set();
-function copri(m) { if (coperte.has(m)) return; coperte.add(m); if (m.material !== chioma) retino(m.material, D2, 0); m.customDepthMaterial = ombraChioma; }
+function copri(m) { if (coperte.has(m)) return; coperte.add(m); if (m.material !== chioma) retino(m.material, D2, 0, false, 'chiome'); m.customDepthMaterial = ombraChioma; }
+
+/* ---------- d'inverno (neve.js) chi perde le foglie resta a rami nudi; leccio, pino, cipresso e olivo sono sempreverdi ---------- */
+const CADUCHE = [0, 1, 6, 7]; let inverno = false, nudi = null, vesti = () => {};
+/* lo stesso atlante, con i rametti al posto delle fronde delle quattro specie */
+function rametti(map) { const w = map.image.width, c = document.createElement('canvas'); c.width = w; c.height = map.image.height; const x = c.getContext('2d'); x.drawImage(map.image, 0, 0); x.scale(w / 1024, w / 1024); x.lineCap = 'round';
+  for (const s of CADUCHE) { const ox = s % 4 * 256, oy = (s >> 2) * 256, chiaro = s === 6, r = (k => () => caso(k++, s + 40))(1); x.save(); x.beginPath(); x.rect(ox, oy, 256, 256); x.clip(); x.clearRect(ox, oy, 256, 256); x.translate(ox, oy);
+    const tratto = (a, b, l, col) => { x.strokeStyle = col; x.lineWidth = l; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); };
+    /* un ramo si spezza in rami più sottili; il salice pende, gli altri salgono */
+    const ramo = (p, ang, L, l, n) => { let q = p; for (let i = 0; i < 3; i++) { ang += (r() - .5) * .5; const t = [q[0] + Math.cos(ang) * L / 3, q[1] + Math.sin(ang) * L / 3], v = 38 + 26 * r(); if (t[0] < 8 || t[0] > 248 || t[1] < 8 || t[1] > 248) return;
+        tratto(q, t, l, chiaro ? `rgb(${v + 62 | 0},${v + 56 | 0},${v + 42 | 0})` : s === 7 ? `rgb(${v + 62 | 0},${v + 40 | 0},${v + 6 | 0})` : `rgb(${v + 30 | 0},${v + 18 | 0},${v + 6 | 0})`);
+        if (Math.abs(Math.cos(ang)) > .45 && l > 2.6) tratto([q[0], q[1] - l * .5], [t[0], t[1] - l * .5], l * .42, '#dfe5ec');
+        if (n && r() < .9) ramo(t, ang + (r() < .5 ? -1 : 1) * (s === 7 ? .15 + .2 * r() : .45 + .5 * r()), L * (.5 + .25 * r()), Math.max(2.2, l * .68), n - 1); q = t; } };
+    if (s === 7) for (let i = 0; i < 9; i++) ramo([60 + 17 * i, 14 + 20 * r()], 1.57 + (r() - .5) * .3, 170 + 60 * r(), 2.8, 1);
+    else for (let i = 0; i < 4; i++) ramo([128 + (i - 1.5) * 10, 246], -1.57 + (i - 1.5) * (s === 6 ? .22 : .5), 200 + 40 * r(), 5, 3);
+    x.restore(); }
+  /* il colore del legno anche dove è trasparente, sennò da lontano i rametti si orlano di nero */
+  const q = x.getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < q.length; i += 4) if (q[i + 3] < 128) { q[i] = 92; q[i + 1] = 80; q[i + 2] = 68; }
+  const t = new T3.DataTexture(new Uint8Array(q.buffer), c.width, c.height, T3.RGBAFormat); t.generateMipmaps = true; t.needsUpdate = true; for (const k of ['encoding', 'flipY', 'wrapS', 'wrapT', 'minFilter', 'magFilter', 'anisotropy']) t[k] = map[k]; return t; }
+function spogliati(map) { const t = rametti(map), fai = (taglio, da, fino) => retino(new T3.MeshLambertMaterial({ map: t, alphaTest: taglio, side: T3.DoubleSide, vertexColors: true, alphaToCoverage: true }), da, fino, !da, 'rami'); return { M: [fai(.35, 0, D1), fai(.22, D1, D2)], O: [fondo(t, .35, 0, D1), fondo(t, .22, D1, D2)] }; }
+/* metà delle fronde: i rami si devono vedere. Le fronde stanno nella metà alta dell'atlante, la corteccia sotto */
+function diradata(g) { const ix = g.index.array, U = g.attributes.uv, L = []; let k = 0; for (let i = 0; i < ix.length; i += 3) { if (U.getY(ix[i]) < .5 && caso(k++ >> 1, 77) < .45) continue; L.push(ix[i], ix[i + 1], ix[i + 2]); } const n = g.clone(); n.setIndex(L); return n; }
+/* le chiome lontane di chi è spoglio: grigio bruno e rade (blu negativo: lo legge retino) */
+const bruno = new T3.Color('#6b5d50').convertSRGBToLinear();
+function tingi(f) { const C = f.mesh.instanceColor; if (!C) return; if (inverno && !f.colori) { f.colori = C.array.slice(); for (let i = 0; i < f.specie.length; i++) if (CADUCHE.includes(f.specie[i])) { const k = .8 + .4 * caso(i, 21); C.setXYZ(i, bruno.r * k, bruno.g * k, -bruno.b * k); } C.needsUpdate = true; }
+  else if (!inverno && f.colori) { C.array.set(f.colori); f.colori = null; C.needsUpdate = true; } }
+window.Neve && window.Neve.quando(si => { if (si === inverno) return; inverno = si; vesti(si); for (const f of fonti) { leggiFonte(f); tingi(f); } stato = ''; R.shadowMap.needsUpdate = true; ridisegna(); });
 
 /* ---------- modelli ---------- */
 let maglie = null; // maglie[specie][variante][livello]
@@ -35,7 +63,10 @@ let maglie = null; // maglie[specie][variante][livello]
   window.QUALITA.riduci(map); map.anisotropy = Math.min(4, QP.aniso);
   const fai = (taglio, da, fino) => retino(new T3.MeshLambertMaterial({ map, alphaTest: taglio, side: T3.DoubleSide, vertexColors: true, alphaToCoverage: true }), da, fino, !da);
   const M = [fai(.4, 0, D1), fai(.3, D1, D2)], O = [fondo(map, .4, 0, D1), fondo(map, .3, D1, D2)];
-  maglie = SPECIE.map(sp => [0, 1].map(v => [0, 1].map(l => { const n = l ? 1400 : 420, I = new T3.InstancedMesh(geo[`${sp}_${v}_${l}`], M[l], n); I.customDepthMaterial = O[l]; I.castShadow = true; I.receiveShadow = !l; I.frustumCulled = false; I.setColorAt(0, new T3.Color(1, 1, 1)); I.count = 0; I.userData.posti = n; S.add(I); return I; })));
+  maglie = SPECIE.map(sp => [0, 1].map(v => [0, 1].map(l => { const n = l ? 1400 : 420, I = new T3.InstancedMesh(geo[`${sp}_${v}_${l}`], M[l], n); I.customDepthMaterial = O[l]; I.castShadow = true; I.receiveShadow = !l; I.frustumCulled = false; I.setColorAt(0, new T3.Color(1, 1, 1)); I.count = 0; I.userData.posti = n; I.userData.prepara = true; S.add(I); return I; })));
+  vesti = si => { if (si && !nudi) nudi = spogliati(map); for (const s of CADUCHE) for (const v of [0, 1]) for (const l of [0, 1]) { const I = maglie[s][v][l], u = I.userData; if (si && !u.nuda) { u.piena = I.geometry; u.nuda = diradata(I.geometry); }
+      if (u.nuda) I.geometry = si ? u.nuda : u.piena; I.material = si ? nudi.M[l] : M[l]; I.customDepthMaterial = si ? nudi.O[l] : O[l]; } };
+  if (inverno) vesti(true);
   acceso.value = 1; stato = ''; R.shadowMap.needsUpdate = true; ridisegna();
 })().catch(e => console.error(e));
 
@@ -62,9 +93,9 @@ function casella(i, j) { const k = i + ':' + j; let L = caselle.get(k); if (L) r
 const fonti = [], mt = new T3.Matrix4(), po = new T3.Vector3(), ro = new T3.Quaternion(), sc = new T3.Vector3();
 function segui(mesh, tipo, altri = []) { copri(mesh); altri.forEach(copri); fonti.push({ mesh, tipo, firma: '', griglia: new Map() }); }
 const visibile = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-function leggiFonte(f) { const I = f.mesh, firma = I.count + ':' + I.instanceMatrix.version; if (firma === f.firma) return false; f.firma = firma; f.griglia = new Map();
+function leggiFonte(f) { const I = f.mesh, firma = I.count + ':' + I.instanceMatrix.version; if (firma === f.firma) return false; f.firma = firma; f.griglia = new Map(); f.specie = []; f.colori = null; /* le tinte sono appena state riscritte da chi possiede la chioma */
   for (let i = 0; i < I.count; i++) { I.getMatrixAt(i, mt); mt.decompose(po, ro, sc); const x = po.x, y = -po.z, s = sc.x; let tipo = f.tipo, alto;
-    if (tipo === 'rado') { if (TER.inBosco(x, y)) continue; tipo = 'campo'; }
+    if (tipo === 'rado') { if (TER.inBosco(x, y)) { f.specie[i] = specie(x, y, 'bosco'); continue; } tipo = 'campo'; }
     if (tipo === 'verde') { tipo = TER.terra(x, y) > 545 ? 'ulivo' : 'giardino'; }
     let sp, giu = 0; // quanto il piede va sotto terra: resta la chioma, a cespuglio
     if (tipo === 'sponda') { const n = caso(Math.round(x * 5), Math.round(y * 5) + 9); // lungo l'acqua: cespugli di salice e carpino, ogni tanto un salice o un pioppo
@@ -73,9 +104,9 @@ function leggiFonte(f) { const I = f.mesh, firma = I.count + ':' + I.instanceMat
     else if (tipo === 'pensile') { sp = s > 2 ? 4 : 2; alto = s > 2 ? 14 : 2 * s; }
     else if (tipo === 'cima') { sp = caso(Math.round(x * 5), Math.round(y * 5) + 9) < .6 ? 1 : 2; alto = 2.4 * s; giu = .34 * alto; } // cespugli in cima a un muro: il piede è alla quota della chioma di prima, non a terra
     else { sp = specie(x, y, tipo); alto = f.tipo === 'verde' ? (sp === 5 ? 1.4 + s * 1.4 : 1.6 + s * 1.8) : s * ALTO[SPECIE[sp]]; }
-    const a = albero(x, y, alto, sp); if (tipo === 'pensile') { a.h = po.y - s * .5; a.m.elements[13] = a.h; a.basso = s <= 2; } if (tipo === 'cima') { a.h = po.y - s * .5; a.basso = false; } if (giu) { a.h -= giu; a.m.elements[13] = a.h; }
+    f.specie[i] = sp; const a = albero(x, y, alto, sp); if (tipo === 'pensile') { a.h = po.y - s * .5; a.m.elements[13] = a.h; a.basso = s <= 2; } if (tipo === 'cima') { a.h = po.y - s * .5; a.basso = false; } if (giu) { a.h -= giu; a.m.elements[13] = a.h; }
     const k = Math.floor(x / T) + ':' + Math.floor(y / T); (f.griglia.get(k) || (f.griglia.set(k, []), f.griglia.get(k))).push(a); }
-  return true; }
+  if (inverno) tingi(f); return true; }
 
 /* ---------- ogni fotogramma ---------- */
 const largo = new T3.Matrix4(); let stato = '', ult = null, ombra = null, rado = null; const dir = new T3.Vector3();
@@ -97,7 +128,7 @@ function aggiorna(cam) {
     const mx = (i + .5) * T - px, mz = -(j + .5) * T - pz, md = Math.hypot(mx, mz); if (md > VICINI + 50 && mx * dir.x + mz * dir.z < soglia * md - 45) continue;
     const terreno = TER.terra((i + .5) * T, (j + .5) * T) - ZERO; if (Math.abs(cam.position.y - terreno) < D2 + 60) prendi(casella(i, j));
     const k = i + ':' + j; for (const f of fonti) { const L = f.griglia.get(k); if (L && visibile(f.mesh)) prendi(L); } }
-  for (const a of maglie) for (const b of a) for (const I of b) { I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; I.visible = I.count > 0; }
+  for (const a of maglie) for (const b of a) for (const I of b) { window.Fluidita.soloUsate(I); I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; I.visible = I.count > 0; }
   if (nuove || !ombra || Math.hypot(px - ombra[0], pz - ombra[1]) > 12) { ombra = [px, pz]; R.shadowMap.needsUpdate = true; } }
 
 return { segui, aggiorna, get quanti() { const n = [0, 0]; if (maglie) for (const a of maglie) for (const b of a) b.forEach((I, l) => n[l] += I.count); return n; } };

@@ -251,7 +251,7 @@ function carreggio({ T3, campo, quota, schiera, scena }) {
 
 async function apri(id, fine, storia) { /* storia = { anno }: l'episodio fa parte della partita */
   const e = EPISODI[id]; if (!e) return;
-  if (e.apri) return e.apri(fine || (() => {})); /* scene che non sono assedi (la taverna) */
+  if (e.apri) return e.apri(fine || (() => {}), storia); /* scene che non sono assedi (la taverna) */
   const sped = { ...e, ...storia, storia: !!storia, prepara(C) {
     if (e.prepara) return { ...e.prepara(C), storia: !!storia };
     if (e.tipo === 'campo') { const M = e.mischia; return { ...e, storia: !!storia, campo: seme => window.Cavallo.crea({ ...M, seme }), scenario: carreggio,

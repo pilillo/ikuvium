@@ -51,7 +51,9 @@ const sulPonte = (x, y) => ponticelli.find(b => { const dx = x - b.p[0], dy = y 
   I.count = k; I.castShadow = true; I.frustumCulled = false; gruppo.add(I); }
 
 /* sotto un ponticello il nastro d'acqua non si disegna: da lontano è più largo e più alto, e passava sopra l'assito */
-const sottoPonti = mt => { const n = ponticelli.length; if (!n) return mt; const prima = mt.onBeforeCompile, chiaveDi = mt.customProgramCacheKey.bind(mt), seme = mt.uuid, uP = { value: ponticelli.map(b => new T3.Vector4(b.p[0], b.p[1], b.u[0], b.u[1])) }, uM = { value: ponticelli.map(b => b.mezzo) };
+/* i materiali che non hanno ritocchi propri possono usare lo stesso programma della scheda grafica: uno per materiale costava mezzo secondo ciascuno */
+const seme_ = mt => mt.semeShader !== undefined ? mt.semeShader : (mt.semeShader = mt.onBeforeCompile === T3.Material.prototype.onBeforeCompile ? '' : mt.uuid);
+const sottoPonti = mt => { const n = ponticelli.length; if (!n) return mt; const seme = seme_(mt), prima = mt.onBeforeCompile, chiaveDi = mt.customProgramCacheKey.bind(mt), uP = { value: ponticelli.map(b => new T3.Vector4(b.p[0], b.p[1], b.u[0], b.u[1])) }, uM = { value: ponticelli.map(b => b.mezzo) };
   mt.onBeforeCompile = (h, r) => { prima && prima.call(mt, h, r); h.uniforms.uPonti = uP; h.uniforms.uMezzi = uM;
     h.vertexShader = 'varying vec2 vPo;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPo = vec2(position.x, -position.z);');
     h.fragmentShader = `uniform vec4 uPonti[${n}]; uniform float uMezzi[${n}]; varying vec2 vPo;\n` + h.fragmentShader.replace('void main() {', `void main() {\nfor (int i = 0; i < ${n}; i++) { vec2 d = vPo - uPonti[i].xy; if (abs(dot(d, uPonti[i].zw)) < uMezzi[i] && abs(dot(d, vec2(-uPonti[i].w, uPonti[i].z))) < 1.75) discard; }`); };
@@ -77,10 +79,10 @@ const scavo = (x, y) => { if (!fuoriCitta(x, y)) return 0; const q = sezione(x, 
 const N = Math.ceil(RAGGIO * 2 / PASSO) + 8, dati = new Uint8Array(N * N), tex = new T3.DataTexture(dati, N, N, T3.RedFormat); tex.magFilter = tex.minFilter = T3.NearestFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
 const maschera = { uFosso: { value: tex }, uFr: { value: new T3.Vector4(0, 0, 1, 1) }, uCerchio: { value: new T3.Vector3(0, 0, -1) }, uCitta: { value: new T3.Vector4(rettCitta.x0, rettCitta.y0, rettCitta.x1, rettCitta.y1) } };
 /* il nastro d'acqua è più largo del fosso: dove c'è il fosso vero sparisce tutto, o ne spuntano schegge ai lati */
-const taglia = (mt, nastro) => { const prima = mt.onBeforeCompile; mt.onBeforeCompile = (h, r) => { prima && prima.call(mt, h, r); Object.assign(h.uniforms, maschera);
+const taglia = (mt, nastro) => { const seme = seme_(mt), prima = mt.onBeforeCompile; mt.onBeforeCompile = (h, r) => { prima && prima.call(mt, h, r); Object.assign(h.uniforms, maschera);
     h.vertexShader = 'varying vec2 vFo;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFo = vec2(position.x, -position.z);');
     h.fragmentShader = 'uniform sampler2D uFosso; uniform vec4 uFr, uCitta; uniform vec3 uCerchio; varying vec2 vFo;\n' + h.fragmentShader.replace('void main() {', 'void main() {\n' + (nastro ? 'if (distance(vFo, uCerchio.xy) < uCerchio.z && !(vFo.x > uCitta.x && vFo.y > uCitta.y && vFo.x < uCitta.z && vFo.y < uCitta.w)) discard;\n' : '') + '{ vec2 f = (vFo - uFr.xy) / uFr.zw; if (f.x > 0. && f.y > 0. && f.x < 1. && f.y < 1. && texture2D(uFosso, f).r > .5) discard; }'); };
-  const k = mt.customProgramCacheKey.bind(mt), seme = mt.uuid; mt.customProgramCacheKey = () => 'fosso' + (nastro ? 'n' : '') + k() + (mt.userData.fosso || (mt.userData.fosso = seme)); return mt; };
+  const k = mt.customProgramCacheKey.bind(mt); mt.customProgramCacheKey = () => 'fosso' + (nastro ? 'n' : '') + k() + seme; return mt; };
 
 /* ---------- materiali ---------- */
 const mtSponde = materia(); mtSponde.side = T3.DoubleSide;

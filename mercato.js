@@ -239,17 +239,22 @@ async function carica() {
 function scheda(id, { d, g }) {
   const clip = {}; for (const a of g.animations) { const c = a.clone(); // il braccio sinistro del popolano reggeva il forcone: lo si lascia pendere
     if (id === 'soldati_popolano') c.tracks = c.tracks.filter(t => !/^(braccio_s|avambraccio_s|mano_s)\./.test(t.name)); clip[a.name] = c; }
-  return { scena: g.scene, clip, passo: d.velocita.passo, colpi: d.colpi };
+  let ricca = false; g.scene.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes.color) ricca = true; }); // solo le figure ricche hanno il colore nei vertici
+  if (ricca && window.Visi) window.Visi.scorta(T3, g.scene, CHI(id));
+  return { id, ricca, scena: g.scene, clip, passo: d.velocita.passo, colpi: d.colpi };
 }
+const CHI = id => ({ donna: 'donna', bambino: 'bambino', anziano: 'anziano', frate: 'frate' }[id] || 'uomo');
 function vestito(fig, q, scelte) {
-  const radice_ = fig.scena.clone(true), nome = new Map(), pelli = [];
+  const radice_ = fig.scena.clone(true), uno = window.Fluidita.scheletri(T3), nome = new Map(), pelli = [];
   radice_.traverse(o => nome.set(o.name, o)); fig.scena.traverse(o => { if (o.isSkinnedMesh) pelli.push(o); });
-  for (const o of pelli) { const m = nome.get(o.name); m.bind(new T3.Skeleton(o.skeleton.bones.map(x => nome.get(x.name)), o.skeleton.boneInverses), o.bindMatrix.clone()); if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(), m.geometry.boundingSphere.radius *= 1.5; }
+  for (const o of pelli) { const m = nome.get(o.name); m.bind(uno(o.skeleton.bones.map(x => nome.get(x.name)), o.skeleton.boneInverses), o.bindMatrix.clone()); if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(), m.geometry.boundingSphere.radius *= 1.5; }
+  const unico = fig.ricca && fig.id === 'soldati_popolano' && !!window.Visi; // un pezzo solo: tingendo il materiale si colorava anche la pelle
+  if (window.Visi && !q.bestia && fig.ricca) { const chi = CHI(fig.id); if (scelte.viso === undefined) scelte.viso = window.Visi.prossimo(chi); window.Visi.applica(T3, radice_, chi, scelte.viso, 0, unico && !q.tipo ? scelte.colore : null); }
   for (const n of ['forcone', 'pietra', 'bisaccia']) if (nome.has(n)) nome.get(n).visible = false;
   if (q.bestia && !q.basto && nome.has('basto')) nome.get('basto').visible = false;
   if (!q.banco && !q.tipo && nome.has('cappello')) nome.get('cappello').visible = scelte.cappello;
   const tingi = (dove, chiave, colora) => dove.traverse(o => { if (!o.isMesh) return; const k = chiave + o.material.uuid; if (!vesti.has(k)) { const m = o.material.clone(); colora(m.color); vesti.set(k, m); } o.material = vesti.get(k); });
-  if (!q.tipo && nome.has('corpo')) tingi(nome.get('corpo'), scelte.colore, c => c.set(scelte.colore).convertSRGBToLinear().multiplyScalar(2.1));
+  if (!q.tipo && !unico && nome.has('corpo')) tingi(nome.get('corpo'), scelte.colore, c => c.set(scelte.colore).convertSRGBToLinear().multiplyScalar(2.1));
   if (q.manto) tingi(radice_, 'manto' + q.manto, c => c.multiply(new T3.Color(...q.manto)));
   radice_.traverse(o => { if (o.isMesh) o.castShadow = false; });
   const macchia = new T3.Mesh(TONDO, MACCHIA); macchia.rotation.x = -Math.PI / 2; macchia.position.y = .025; macchia.scale.set(q.bestia ? .6 : .36, q.bestia ? 1 : .36, 1); radice_.add(macchia);

@@ -9,6 +9,9 @@ const lin = h => { const c = new T3.Color(h).convertSRGBToLinear(); return [c.r,
 function apri(g) { const h = new Float32Array(g.nx * g.ny); let r = 0; for (let j = 0, q = 0; j < g.ny; j++) { r += g.d[q]; let v = r; h[q++] = v * g.u; for (let i = 1; i < g.nx; i++, q++) { v += g.d[q]; h[q] = v * g.u; } } return { x0: g.x0, y0: g.y0, passo: g.passo, nx: g.nx, ny: g.ny, h, x1: g.x0 + (g.nx - 1) * g.passo, y1: g.y0 + (g.ny - 1) * g.passo }; }
 const citta = { ...G, h: Float32Array.from(G.h, v => v / 10), x1: G.x0 + (G.nx - 1) * G.passo, y1: G.y0 + (G.ny - 1) * G.passo };
 const oriz = apri(E.orizzonte), terr = apri(E.territorio), fini = E.fini.map(apri);
+/* la Rocca del monte Ingino sta su una piazzola a 880 m: sul pendio com'è (da 866 a 893 m sotto i suoi 24 × 18 m) il monte se la mangiava. Lo spianamento è un'IPOTESI */
+{ const a = 20 * Math.PI / 180, u = [Math.sin(a), Math.cos(a)];
+  for (let j = 0, q = 0; j < citta.ny; j++) for (let i = 0; i < citta.nx; i++, q++) { const x = citta.x0 + i * citta.passo - 501, y = citta.y0 + j * citta.passo - 563, d = Math.hypot(Math.max(0, Math.abs(x * u[0] + y * u[1]) - 12), Math.max(0, Math.abs(y * u[0] - x * u[1]) - 9)); if (d < 34) { const t = stringi((d - 14) / 20, 0, 1); citta.h[q] = lerp(880, citta.h[q], t * t * (3 - 2 * t)); } } }
 /* il bordo di ogni griglia fine segue i segmenti di quella larga: niente fessure tra le due superfici */
 function cuci(f, l) { const n = l.passo / f.passo, H = f.h; if (LISCIO && l === terr) { /* in alta il bordo segue la curva */ for (let j = 0, q = 0; j < f.ny; j++) for (let i = 0; i < f.nx; i++, q++) if (!i || !j || i === f.nx - 1 || j === f.ny - 1) H[q] = curva(l, f.x0 + i * f.passo, f.y0 + j * f.passo); return; } const riga = (o, passo, N) => { for (let k = 0; k + n < N + 0; k += n) { const a = H[o + k * passo], b = H[o + (k + n) * passo]; for (let i = 1; i < n; i++) H[o + (k + i) * passo] = lerp(a, b, i / n); } };
   riga(0, 1, f.nx); riga((f.ny - 1) * f.nx, 1, f.nx); riga(0, f.nx, f.ny); riga(f.nx - 1, f.nx, f.ny); }
@@ -211,6 +214,8 @@ for (const a of E.acque) a.P = coppie(a.p, 1);
 const inCitta = (x, y) => inG(citta, x, y);
 const strade = {}; /* verso i castelli una via sola ciascuno: per Petroia è il percorso di valle */
 const vie = Object.fromEntries(Object.entries({ petroia: E.strade.valle, ...E.vie }).map(([k, s]) => [k, { ...s, id: k, P: coppie(s.p, 10) }]));
+/* Petroia: il percorso calcolato finiva contro il muro a levante. Gira attorno alla cinta ed entra dalla porta, sul lato verso Gubbio (ipotesi, come tutta la strada) */
+vie.petroia.P.splice(-2, 2, [-886, -13319], [-892, -13302], [-899, -13286], [-911, -13274], [-930, -13268], [-944, -13267], [-950.4, -13276.8], [-954, -13284.5]);
 const fuori = P => { const Q = infittisci(P, 12); let k = 0; Q.forEach((q, i) => { if (inG(centro, ...q)) k = i; }); return Q.slice(Math.min(k + 1, Q.length - 2)); }; // in città le strade sono quelle vere
 const COL = { valle: '#e8b010', crinale: '#c8283c', bosco: '#8a3fc4' }, gStrade = new T3.Group(); gStrade.visible = false;
 for (const k in strade) { const s = strade[k]; s.colore = COL[k]; nastro(fuori(s.P), matStrada(3, .0009), 1); s.mesh = nastro(s.P, matNastro(COL[k], 2.2, .0045, 2 + Object.keys(COL).indexOf(k), { fog: false }), 2, gStrade); }
@@ -239,7 +244,7 @@ function alberi(x, y, raggio) { const fosso = acque ? acque.aggiorna(x, y, raggi
   if (ult && Math.hypot(x - ult[0], y - ult[1]) < raggio * .15 && ult[2] === raggio) return nuovo; ult = [x, y, raggio]; const passo = raggio / FITTE, mt = new T3.Matrix4(), cl = new T3.Color(), i0 = Math.round(x / passo), j0 = Math.round(y / passo); let k = 0;
   for (let j = -FITTE; j <= FITTE; j++) for (let i = -FITTE; i <= FITTE; i++) { if (i * i + j * j > FITTE * FITTE || k >= N) continue; const a = i0 + i, b = j0 + j, c = caso(a, b), px = (a + c) * passo, py = (b + caso(b, a + 9)) * passo; if (inG(citta, px, py) || radure.some(r => Math.abs(px - r[0]) < r[2] && Math.abs(py - r[1]) < r[2] && Math.hypot(px - r[0], py - r[1]) < r[2])) continue; const f = inBosco(px, py); if (!f && caso(a + 5, b) > .035 || occupate.has(chiave(px, py))) continue;
     const s = (f ? 3 + 3.2 * caso(a, b + 3) : 2 + 1.8 * caso(a, b + 3)) * Math.max(1, passo / 15); mt.makeScale(s, s, s); mt.setPosition(px, terra(px, py) - ZERO + s * .8, -py); I.setMatrixAt(k, mt); I.setColorAt(k, cl.set(f ? c < .5 ? '#5d7040' : '#4e6338' : '#84905f').convertSRGBToLinear().multiplyScalar(.78 + .4 * caso(b, a))); k++; }
-  I.count = k; I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; return true; }
+  I.count = k; window.Fluidita.soloUsate(I); I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; return true; }
 /* un rilievo sta in mezzo? (per nascondere i nomi) */
 const visibile = (a, b) => { for (let i = 1; i < 60; i++) { const t = i / 60; if (terra(lerp(a[0], b[0], t), lerp(a[1], b[1], t)) > lerp(a[2], b[2], t) + 4) return false; } return true; };
 /* un podere tiene sgombro dagli alberi il suo intorno */

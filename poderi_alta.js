@@ -181,6 +181,10 @@ const DISEGNI = {
   cavolo: (x, r, w, h) => { foglia(x, w / 2, h / 2, w * .47, h * .4, -1.57, '#5f8257'); x.save(); x.strokeStyle = 'rgba(205,225,190,.85)'; filo(x, w / 2, h * .98, w / 2, h * .12, '#c6d6b4', 5); for (let y = h * .25; y < h * .85; y += h * .11) for (const s of [-1, 1]) filo(x, w / 2, y + 18, w / 2 + s * w * .34, y - 10, '#adc59e', 2.5); x.restore(); for (let i = 0; i < 400; i++) foglia(x, r.tra(.2, .8) * w, r.tra(.14, .86) * h, 3, 3, 0, `rgba(40,70,40,${r.tra(.05, .2)})`); },
   porro: (x, r, w, h) => { for (let i = 0; i < 13; i++) { const c = w / 2 + r.tra(-.4, .4) * w; filo(x, w / 2 + r.tra(-8, 8), h, c, r.tra(.05, .45) * h, hsl(r.tra(90, 135), r.tra(22, 36), r.tra(34, 52)), r.tra(5, 9)); } filo(x, w / 2, h, w / 2, h * .78, '#e4e2c6', 16); }
 };
+/* d'inverno la vite è senza foglie: il ceppo, i tralci nudi e un filo di neve sopra */
+const spoglia = (x, r, w, h) => { const ramo = (a, b, c, d, l) => { filo(x, a, b, c, d, hsl(r.tra(22, 30), 30, r.tra(20, 30)), l); if (l > 2.5) filo(x, a, b - l * .55, c, d - l * .55, '#dfe5ec', l * .4); };
+  ramo(w * .5, h, w * .47, h * .52, 13); for (const s of [-1, 1]) ramo(w * .48, h * .56, w * (.5 + s * .46), h * .46, 7);
+  for (let i = 0; i < 9; i++) { const a = r.tra(.08, .92) * w; ramo(a, h * .48, a + r.tra(-.1, .1) * w, r.tra(.08, .3) * h, r.tra(3, 4.5)); } };
 const uVento = { value: 0 };
 /* tre cartoncini incrociati, a due facce, con la normale all'insù: così la pianta prende la luce del campo da ogni lato */
 function ciuffoGeo(lati) { const P = [], U = [], N = [];
@@ -203,6 +207,9 @@ function creaPiante(radice, capienza) {
   const tex = Object.fromEntries(Object.keys(DISEGNI).map((k, i) => [k, foglio(256, 256, DISEGNI[k], 31 + i)]));
   for (const [nome, [dis, lati, w, h, vento]] of Object.entries(SPECIE)) { const g = lati ? ciuffoGeo(lati) : rosaGeo(), I = new T3.InstancedMesh(g, materiaPianta(tex[dis], vento), capienza); I.frustumCulled = false; I.receiveShadow = true; I.count = 0; I.setColorAt(0, new T3.Color(1, 1, 1)); radice.add(I); piante[nome] = { I, w, h }; }
   const paloG = new T3.CylinderGeometry(.04, .05, 1, 6); paloG.translate(0, .5, 0); const palo = new T3.InstancedMesh(paloG, new T3.MeshLambertMaterial({ color: new T3.Color('#6b533a').convertSRGBToLinear() }), capienza >> 2); palo.frustumCulled = false; palo.count = 0; palo.castShadow = true; radice.add(palo); piante.palo = { I: palo, w: 1, h: 1 };
+  /* sotto la neve erba, grano e legumi non si vedono; con le normali all'insù diventerebbero macchie bianche davanti a chi cammina */
+  const V = piante.vite.I.material, foglie = V.map; let nuda = null; V.defines = { ...V.defines, NEVE_DIPINTA: '' };
+  if (window.Neve) window.Neve.quando(si => { for (const k of ['grano', 'erba', 'legumi', 'porro']) piante[k].I.material.visible = !si; if (si && !nuda) nuda = foglio(256, 256, spoglia, 47); V.map = si ? nuda : foglie; });
   return piante;
 }
 /* cosa cresce in un campo: [specie, passo tra le file, passo nella fila, scala] */
@@ -229,7 +236,7 @@ function semina(campi, cx, cy, fitto, rado, densita) {
       }
     }
   }
-  for (const k in piante) { const I = piante[k].I; I.count = n[k]; I.instanceMatrix.needsUpdate = true; if (I.instanceColor) I.instanceColor.needsUpdate = true; }
+  for (const k in piante) { const I = piante[k].I; I.count = n[k]; window.Fluidita.soloUsate(I); I.instanceMatrix.needsUpdate = true; if (I.instanceColor) I.instanceColor.needsUpdate = true; }
   return n;
 }
 return { dettaglio, maglie, creaPiante, semina, vento: t => { uVento.value = t; } };
